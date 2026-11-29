@@ -9,6 +9,7 @@ padding, null bytes) so that common evasions do not hide the payload.
 """
 from __future__ import annotations
 
+import functools
 import html
 import re
 import unicodedata
@@ -270,7 +271,23 @@ WINDOW = 8192   # long values are scored in overlapping windows: bounded time pe
 OVERLAP = 512
 
 
+CACHED_LENGTH = 512   # real traffic repeats itself (the same browsers, paths, sort orders): remember short values
+
+
 def score_all(value: str) -> tuple[str, float, list[str], dict[str, float]]:
+    if len(value) <= CACHED_LENGTH:
+        attack, score, signals, classes = _score_cached(value, libinjection.available())
+        return attack, score, list(signals), dict(classes)  # copies: callers may change them
+    return _score_all(value)
+
+
+@functools.lru_cache(maxsize=32768)
+def _score_cached(value: str, engine: bool) -> tuple[str, float, tuple[str, ...], tuple[tuple[str, float], ...]]:
+    attack, score, signals, classes = _score_all(value)
+    return attack, score, tuple(signals), tuple(classes.items())
+
+
+def _score_all(value: str) -> tuple[str, float, list[str], dict[str, float]]:
     if len(value) > WINDOW:
         best: tuple[str, float, list[str], dict[str, float]] = ("", 0.0, [], {})
         merged: dict[str, float] = {}

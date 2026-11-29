@@ -19,6 +19,7 @@ import http.client
 import socket
 import ssl
 import threading
+import time
 from dataclasses import dataclass
 from typing import Callable, Iterator
 from urllib.parse import urlsplit
@@ -99,6 +100,8 @@ class Proxy:
         self._unverified.check_hostname = False
         self._unverified.verify_mode = ssl.CERT_NONE
         self._local = threading.local()
+        self._idle: dict[str, list[tuple[float, http.client.HTTPConnection]]] = {}  # key -> (since, connection)
+        self._idle_lock = threading.Lock()
 
     # ---------------------------------------------------------------- request --
     @staticmethod
@@ -143,13 +146,76 @@ class Proxy:
             headers["Accept-Encoding"] = ", ".join(t.strip() for t in readable) or "identity"
         return headers
 
-    def _connection(self, environ) -> http.client.HTTPConnection:
+    def _key(self, environ) -> str:
+        o = self.origin
+        if o.scheme == "http":
+            return ""
+        return o.sni or (environ.get("HTTP_HOST", "").split(":")[0] if o.preserve_host else o.host) or o.host
+
+    def _connection(self, environ, key: str | None = None) -> http.client.HTTPConnection:
         o = self.origin
         if o.scheme == "http":
             return http.client.HTTPConnection(o.host, o.port, timeout=o.connect_timeout)
-        name = o.sni or (environ.get("HTTP_HOST", "").split(":")[0] if o.preserve_host else o.host) or o.host
+        name = key if key is not None else self._key(environ)
         ctx = self._verified if o.tls_verify else self._unverified
         return _TLSConnection(o.host, o.port, name, ctx, o.connect_timeout)
+
+    # Keep-alive to the origin: no TCP and TLS handshake per request (one to three round trips to a site that
+    # may sit in another city). A connection rests at most IDLE_SECONDS, below Apache's default KeepAliveTimeout
+    # of 5 s, so the origin rarely closes one under us; when it does, only a request that is safe to repeat is
+    # repeated on a fresh connection.
+    IDLE_SECONDS = 4.0
+    IDLE_MAX = 32
+
+    def _take(self, key: str) -> http.client.HTTPConnection | None:
+        now = time.monotonic()
+        with self._idle_lock:
+            pool = self._idle.get(key)
+            while pool:
+                since, conn = pool.pop()
+                if now - since < self.IDLE_SECONDS:
+                    return conn
+                conn.close()
+        return None
+
+    def _give_back(self, key: str, conn: http.client.HTTPConnection, resp: http.client.HTTPResponse) -> None:
+        if resp.will_close or conn.sock is None:
+            conn.close()
+            return
+        with self._idle_lock:
+            pool = self._idle.setdefault(key, [])
+            if len(pool) < self.IDLE_MAX:
+                pool.append((time.monotonic(), conn))
+                return
+        conn.close()
+
+    def _send(self, environ, method: str, target: str, body, headers):
+        """(connection, response, key). A reused connection that turns out dead is retried once, fresh, but
+        only for methods that are safe to repeat: for a POST the origin may already have acted."""
+        key = self._key(environ)
+        conn = self._take(key) if method in IDEMPOTENT else None
+        reused = conn is not None
+        if conn is None:
+            conn = self._connection(environ, key)
+        try:
+            conn.request(method, target, body=body, headers=headers)
+            if conn.sock is not None:
+                conn.sock.settimeout(self.origin.read_timeout)
+            return conn, conn.getresponse(), key
+        except (http.client.RemoteDisconnected, ConnectionResetError, BrokenPipeError,
+                http.client.CannotSendRequest, http.client.BadStatusLine):
+            conn.close()
+            if not reused:
+                raise
+        conn = self._connection(environ, key)
+        try:
+            conn.request(method, target, body=body, headers=headers)
+            if conn.sock is not None:
+                conn.sock.settimeout(self.origin.read_timeout)
+            return conn, conn.getresponse(), key
+        except BaseException:
+            conn.close()
+            raise
 
     # --------------------------------------------------------------- response --
     def __call__(self, environ, start_response):
@@ -170,14 +236,9 @@ class Proxy:
         body = environ["wsgi.input"].read(length) if length > 0 else None
         if body is not None:
             headers["Content-Length"] = str(len(body))
-        conn = self._connection(environ)
         try:
-            conn.request(method, target, body=body, headers=headers)
-            if conn.sock is not None:
-                conn.sock.settimeout(self.origin.read_timeout)
-            resp = conn.getresponse()
+            conn, resp, key = self._send(environ, method, target, body, headers)
         except (OSError, http.client.HTTPException) as exc:
-            conn.close()
             status, headers_out, page = error_page(
                 "502 Bad Gateway", "Сайт временно недоступен",
                 "Сервер сайта не ответил защите. Обычно это проходит за минуту: попробуйте обновить страницу.",
@@ -200,7 +261,8 @@ class Proxy:
         if no_body:
             out.append(("Content-Length", "0") if size is None else ("Content-Length", size))
             start_response(f"{resp.status} {resp.reason}", out)
-            conn.close()
+            resp.read()
+            self._give_back(key, conn, resp)
             self._report(environ, target, headers, body, resp.status, b"")
             return [b""]
 
@@ -210,7 +272,7 @@ class Proxy:
         inline = textual and getattr(self.guard, "inline", lambda *a: True)(environ, target, body)
         if (self.on_response is not None or inline) and known and int(size) <= KEEP_FOR_REPLAY:
             data = resp.read()
-            conn.close()
+            self._give_back(key, conn, resp)
             self._report(environ, target, headers, body, resp.status, data)
             if inline:
                 replacement = self._guard(environ, target, headers, body, resp.status, data, encoding, True)
@@ -231,7 +293,7 @@ class Proxy:
         if textual:  # too big or streamed: read its start on the way through (alerts only, it is already sent)
             def tap(prefix: bytes):
                 self._guard(environ, target, headers, body, resp.status, prefix, encoding, False)
-        return _Stream(resp, conn, tap)
+        return _Stream(resp, conn, tap, lambda: self._give_back(key, conn, resp))
 
     def _guard(self, *args):
         try:
@@ -256,12 +318,16 @@ class Proxy:
         return value
 
 
+IDEMPOTENT = {"GET", "HEAD", "OPTIONS"}
+
+
 class _Stream:
     """WSGI response iterable: chunks from the origin, connection closed when done or abandoned."""
 
     def __init__(self, resp: http.client.HTTPResponse, conn: http.client.HTTPConnection,
-                 tap: Callable[[bytes], None] | None = None):
-        self.resp, self.conn, self.tap = resp, conn, tap
+                 tap: Callable[[bytes], None] | None = None, give_back: Callable[[], None] | None = None):
+        self.resp, self.conn, self.tap, self.give_back = resp, conn, tap, give_back
+        self._done = False
 
     def __iter__(self) -> Iterator[bytes]:
         seen = bytearray()
@@ -273,6 +339,9 @@ class _Stream:
                 if self.tap is not None and len(seen) < TAP_BYTES:
                     seen += chunk[:TAP_BYTES - len(seen)]
                 yield chunk
+            if self.give_back is not None and not self._done:  # read to the end: the connection can rest
+                self._done = True
+                self.give_back()
         finally:
             self.close()
             if self.tap is not None and seen:
@@ -280,6 +349,9 @@ class _Stream:
                 tap(bytes(seen))
 
     def close(self):
+        if self._done:
+            return
+        self._done = True
         try:
             self.conn.close()
         except Exception:

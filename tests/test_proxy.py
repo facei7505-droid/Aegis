@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import io
 import socket
 import ssl
 import threading
@@ -297,3 +298,56 @@ def test_one_address_cannot_take_every_server_thread(origin):
     while time.time() < deadline and gw._inflight:
         time.sleep(0.2)
     assert gw._inflight == {}   # every slot came back
+
+
+def test_origin_connections_are_reused_and_dead_ones_retried():
+    """Keep-alive to the origin; a connection the origin closed meanwhile costs a GET nothing, and a POST is never
+    sent twice."""
+    import http.server as hs
+    seen = []
+
+    class H(hs.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def do_GET(self):
+            seen.append(("GET", self.client_address[1]))
+            body = b"ok"
+            self.send_response(200)
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            seen.append(("POST", self.client_address[1]))
+            self.send_response(200)
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        def log_message(self, *a):
+            pass
+    srv = hs.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        from aegis.proxy import Origin, Proxy
+        proxy = Proxy(Origin(f"http://127.0.0.1:{srv.server_port}"))
+
+        def call(method="GET", body=b""):
+            env = {"REQUEST_METHOD": method, "PATH_INFO": "/", "QUERY_STRING": "", "HTTP_HOST": "shop.kz",
+                   "REMOTE_ADDR": "203.0.113.9", "wsgi.input": io.BytesIO(body), "CONTENT_LENGTH": str(len(body)),
+                   "wsgi.url_scheme": "http"}
+            out = proxy(env, lambda s, h: None)
+            data = b"".join(out)
+            getattr(out, "close", lambda: None)()
+            return data
+        assert call() == b"ok" and call() == b"ok"
+        assert seen[0][1] == seen[1][1]                       # same client port: one connection, reused
+        for _, conn in proxy._idle.get("", []):               # the origin drops idle connections
+            conn.sock.shutdown(socket.SHUT_RDWR)
+        assert call() == b"ok"                                # retried on a fresh connection
+        before = len([m for m, _ in seen if m == "POST"])
+        assert call("POST", b"a=1") == b"ok"
+        assert len([m for m, _ in seen if m == "POST"]) == before + 1
+    finally:
+        srv.shutdown()
