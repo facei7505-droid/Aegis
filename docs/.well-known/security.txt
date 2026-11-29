@@ -1,0 +1,8 @@
+# Security contact for Aegis (https://github.com/facei7505-droid/Aegis), RFC 9116.
+Contact: https://github.com/facei7505-droid/Aegis/security/advisories/new
+Contact: https://t.me/makakke4
+Expires: 2027-11-29T00:00:00Z
+Preferred-Languages: ru, kk, en
+Policy: https://github.com/facei7505-droid/Aegis/blob/main/SECURITY.md
+Acknowledgments: https://github.com/facei7505-droid/Aegis/blob/main/REVIEW.md
+Canonical: https://facei7505-droid.github.io/Aegis/.well-known/security.txt

@@ -89,6 +89,9 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;min-heig
 @media(max-width:760px){.facts{grid-template-columns:minmax(0,1fr)}}
 #more .fact{border-top-color:var(--line)} #more .fact p{color:var(--muted)}
 #more .fact b{font-size:20px;line-height:1.25;display:block;margin-bottom:8px}
+#trust .fact{border-top-color:var(--line)} #trust .fact p{color:var(--muted)}
+#trust .fact b{font-size:20px;line-height:1.25;display:block;margin-bottom:8px}
+#trust .fact a{color:inherit}
 /* steps */
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:36px;counter-reset:s}
 .step{padding:0 20px 0 0;position:relative}
@@ -147,7 +150,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
   <a class="brand" href="#top" aria-label="Aegis Щит">
     <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M13 1 25 5v9c0 8-5.5 13-12 15C6.5 27 1 22 1 14V5Z" fill="#0f4a3b"/><path d="m7.5 15 4 4 7-8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
     Aegis Щит</a>
-  <div class="links"><a href="#how">Как подключаем</a><a href="#more">Возможности</a><a href="#proof">Проверено</a><a href="#prices">Цены</a><a href="#faq">Вопросы</a></div>
+  <div class="links"><a href="#how">Как подключаем</a><a href="#more">Возможности</a><a href="#proof">Проверено</a><a href="#trust">Доверие</a><a href="#prices">Цены</a><a href="#faq">Вопросы</a></div>
   <a class="btn primary js-contact" href="#">Проверить сайт</a>
 </div></nav>
 
@@ -260,6 +263,21 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
   </div>
 </section>
 
+<section class="band" id="trust">
+  <div class="wrap">
+    <h2>Не верьте на слово — проверьте</h2>
+    <p class="lead" style="margin-top:14px">У молодого проекта нет громких логотипов клиентов. Поэтому всё, что мы говорим о защите, можно перепроверить самому.</p>
+    <div class="facts">
+      <div class="fact"><b>Сравнили с эталоном</b><p>OWASP Core Rule Set — правила, на которых работают ModSecurity и облачные WAF. Мы прогнали одни и те же запросы через оба и опубликовали таблицу: где Щит лучше и где хуже.</p></div>
+      <div class="fact"><b>Открытый код</b><p>Каждая строка — на GitHub. Каждое изменение проходит все тесты на Linux, Windows и macOS, включая тест на каждую найденную когда-либо дыру.</p></div>
+      <div class="fact"><b>Цифры повторяются</b><p>Каждая цифра на этой странице — с командой, которой её можно пересчитать: публичный датасет CSIC 2010, списки атак SecLists, настоящие WordPress и Битрикс.</p></div>
+      <div class="fact"><b>Честно о пределах</b><p>Мощную DDoS-атаку один сервер не выдержит — поэтому перед защитой ставим бесплатный Cloudflare. Что ещё Щит не закрывает, написано заранее.</p></div>
+      <div class="fact"><b>Нашли дыру — скажите</b><p>Ответим на сообщение об уязвимости за 48 часов, исправление — с тестом, благодарность — в списке изменений. <a href="https://github.com/facei7505-droid/Aegis/blob/main/SECURITY.md">Правила</a>.</p></div>
+      <div class="fact"><b>Первая неделя бесплатно</b><p>Крупных клиентов и внешнего аудита у нас пока нет. Лучшая проверка — неделя наблюдения на вашем собственном сайте и отчёт по ней.</p></div>
+    </div>
+  </div>
+</section>
+
 <section class="band" id="prices">
   <div class="wrap">
     <h2>Цены</h2>
@@ -286,6 +304,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
       <details><summary>А если защита сломает мой сайт?</summary><p>Первую неделю защита только наблюдает. Потом в Telegram есть команда /pause — блокировки выключаются за секунду, атаки продолжают записываться. На настоящем WordPress мы проверили: обычная работа админа и покупателей прошла без единой ложной блокировки.</p></details>
       <details><summary>Вы будете видеть данные моих клиентов?</summary><p>Сервер защиты находится в Казахстане. Сохраняются только сведения об атаках, причём пароли, номера карт, телефоны и почта маскируются ещё до записи. Через 90 дней всё удаляется. Это прописано в договоре.</p></details>
       <details><summary>Что будет, если ваш сервер упадёт?</summary><p>Мы ставим короткое время жизни DNS-записи: если что-то случится, трафик за 5 минут возвращается напрямую на ваш сайт.</p></details>
+      <details><summary>А от DDoS-атаки защитит?</summary><p>От большого потока один сервер не спасёт — он забивается раньше, чем любая программа увидит запрос. Поэтому перед Щитом мы ставим бесплатный Cloudflare: он принимает удар, раздаёт картинки и стили из своей сети и пропускает дальше только похожее на людей. Щит за ним отбивает перебор паролей, ботов на страницах и взломы и по-прежнему видит настоящий адрес посетителя.</p></details>
       <details><summary>Нужен доступ к хостингу или коду?</summary><p>Нет. Только смена A-записи домена. Для сайтов на своём сервере дополнительно советуем закрыть прямой доступ к нему — подскажем как.</p></details>
       <details><summary>У меня Tilda. Мне это нужно?</summary><p>Скорее нет: сервером и обновлениями Tilda занимается сама платформа. Включите двухфакторный вход в аккаунт — это главное.</p></details>
       <details><summary>Чем это лучше бесплатного плагина?</summary><p>Плагин работает внутри сайта: если сайт уже взломан или плагин устарел, он не поможет. Защита стоит перед сайтом, закрывает известные дыры, даже если CMS давно не обновлялась, а вы получаете тревоги и понятный отчёт — без настройки.</p></details>

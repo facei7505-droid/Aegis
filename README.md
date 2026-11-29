@@ -4,7 +4,7 @@
 
 ### Self-healing application security
 
-**Aegis blocks an attack in under a millisecond, finds the line of code the attack went through, patches it, and proves the exploit no longer works, usually in 30–50 ms.**
+**Aegis blocks an attack in under a millisecond, finds the line of code the attack went through, patches it, and proves the exploit no longer works, usually in well under 100 ms.**
 
 `zero runtime dependencies on 3.11+` · `Flask · Django · FastAPI` · `rules first, Claude second` · `every patch gated`
 
@@ -31,6 +31,9 @@ What a protected site gets:
 | **Siege mode** | under a bot flood, visitors solve a proof-of-work in the browser in about a second (idea of Anubis); bots without a browser get nothing, bots that hash natively pay a tax. By hand (`/siege`) or automatically |
 | **Site guard** | every 5 minutes: is the site up, did a script from a new outside domain appear (card skimmers), obfuscated loaders, SEO spam, defacement |
 | **Failover** | if the Aegis server dies, a watchdog on a second machine points the sites back at their own servers and opens the connectors; sites keep working without protection until Aegis is back |
+| **Cloudflare in front** | the free plan absorbs volumetric DDoS and serves assets from its network; Aegis trusts `X-Forwarded-For` only from Cloudflare's networks (so visitors are still told apart and nobody can forge an address around it), can refuse requests that skip Cloudflare, and prints the firewall rules (Docker-aware) that close the server to everyone else |
+| **Static cache** | CSS, JS, images and fonts the site marks cacheable are served from memory for up to 5 minutes; pages, answers with cookies, `private` / `Vary: Cookie` and anything behind a password never are |
+| **Borrowed threat intelligence** | Spamhaus DROP (on by default) and FireHOL level1 (opt-in), refreshed every 12 hours: hijacked and criminal networks get 403 before any other check |
 
 | Measured on real CMSs behind Aegis, driven in Chrome | WordPress ([data](benchmarks/data/wordpress_lab.json)) | 1C-Bitrix 26 shop ([data](benchmarks/data/bitrix_lab.json)) |
 | --- | --- | --- |
@@ -50,6 +53,9 @@ aegis edge origin-test shop.kz                     # before the client moves DNS
 aegis edge connector shop.kz                       # PHP files for the site: origin lock, real IP, editor pass
 aegis edge serve                                   # behind Caddy: deploy/docker-compose.yml
 aegis edge watchdog --config failover.json         # on a second machine
+aegis edge cloudflare on --only shop.kz            # Cloudflare in front: DDoS and CDN; direct requests get 403
+aegis edge cloudflare status --firewall            # close 80/443 to everyone but Cloudflare
+aegis edge intel status                            # Spamhaus DROP / FireHOL blocklists
 ```
 
 Start here: [deploy/README.ru.md](deploy/README.ru.md) (from an empty server to the first client),
@@ -93,12 +99,12 @@ Reproduce with `python benchmarks/run.py --real-world` (full details in [BENCHMA
 | Real attacks against the demo shop that worked before | **7 / 7** |
 | Blocked by the shield | **7 / 7** |
 | Traced to the vulnerable line and patched automatically | **7 / 7** |
-| Mean time from attack to verified patch | **30–50 ms** |
+| Mean time from attack to verified patch | **~65 ms** (2-core cloud VM) |
 | Attacks that still work after healing (shield removed) | **0 / 7** |
 | Legitimate requests that work after healing | **8 / 8**, up from 7 / 8: the SQL fix also repaired search for `O'Brien` |
 | Shield on its tuning corpus (89 attacks / 146 tricky benign inputs) | **100 % detected / 0 % false alarms**: an upper bound, the corpus includes every bypass found in review |
-| Shield on a frozen held-out set written after tuning (30 / 30) | **28 / 30 detected, 0 / 30 false alarms** |
-| Noise on 3,000 files of real open-source libraries | 0 critical, 0 high, 0 automatic edits, 0 crashes |
+| Shield on a frozen held-out set written after tuning (30 / 30) | **30 / 30 detected, 0 / 30 false alarms** (28 in v1.0; its two misses were published, so the set is no longer blind) |
+| Noise on 8,597 files of installed Python code (stdlib, pip, setuptools, libraries) | 0 critical, 10 high (real `os.system` / `shell=True` calls, none fed by a web request), **0 automatic edits, 0 crashes** |
 
 ### On real, third-party data and apps ([REAL_WORLD.md](REAL_WORLD.md))
 
@@ -106,7 +112,8 @@ Reproduce with `python benchmarks/run.py --real-world` (full details in [BENCHMA
 | --- | --- |
 | False alarms on 72,000 normal requests of the public CSIC 2010 dataset (test half never seen while tuning) | **0** |
 | CSIC 2010 anomalies caught: signatures → + learned traffic profile → + strict paths (2 false alarms in 36,000) | **30 % → 72 % → 84 %** |
-| SecLists payload lists held out from tuning: LFI / MSSQL injection / XSS | **9→70 % and 63→91 % / 41→82 % / 78→82 %** detected (before → after) |
+| SecLists payload lists held out from tuning: LFI / MSSQL injection / XSS (lists picked in v1.5) | **9→92 % and 63→98 % / 41→82 % / 26→30 %** detected (before → after) |
+| Next to OWASP CRS 4.25 (Coraza) on the same 123,000 requests: false alarms / attacks caught / held-out lists only | Aegis **0 / 61 % / 60 %**, CRS level 1: 6 / 52 % / 64 %, level 2: 2,990 / 66 % / 72 % ([section 7](REAL_WORLD.md#7-aegis-next-to-owasp-crs-on-the-same-requests)) |
 | sqlmap against DSVW (a real vulnerable app by sqlmap's author): unprotected → behind Aegis Gateway | **table dumped → "not injectable"**, also with `--random-agent --tamper --level 3` |
 | Same sqlmap run after Aegis healed the code, **with no shield at all** | **"not injectable"** |
 | Holes healed live in other people's code (DSVW, vulpy) | SQL injection ×4, command injection, path traversal ×2, a login bypass whose sink was in a helper module |
@@ -254,6 +261,21 @@ language = "ru"
 
 A separate reviewer agent tried to break Aegis: 18 confirmed findings, from a shield bypass to AI guardrail gaps. All 18 are fixed, each with a regression test: see [REVIEW.md](REVIEW.md). What is still open is listed right below.
 
+## How to check us
+
+Aegis is young: no large customers yet and no audit by a security company. So everything is built to be
+checked rather than believed.
+
+- **Code and tests are open.** Every change runs the full suite on Linux, Windows and macOS.
+- **Every number can be recomputed** with the command next to it: public CSIC 2010 traffic, SecLists payload
+  lists (with the ones never tuned on kept apart), real WordPress and 1C-Bitrix installs driven in Chrome.
+- **Next to the reference.** The same ~123,000 requests went through OWASP CRS 4.25 (the rules of ModSecurity
+  and Coraza): [REAL_WORLD.md, section 7](REAL_WORLD.md#7-aegis-next-to-owasp-crs-on-the-same-requests), with
+  the rows where CRS is better.
+- **Review rounds** with a regression test per finding: [REVIEW.md](REVIEW.md).
+- **Limits written down in advance** and a disclosure policy with response times: [SECURITY.md](SECURITY.md),
+  also published as [security.txt](docs/.well-known/security.txt).
+
 ## Limitations (read before you trust it)
 
 - **Python only** for code analysis. The shield protects any WSGI/ASGI app.
@@ -265,6 +287,7 @@ A separate reviewer agent tried to break Aegis: 18 confirmed findings, from a sh
 - **Parameter pollution** is covered for repeated names (joined with `,` and concatenated). A payload split across *different* parameter names that the app glues together is not reassembled.
 - **Self-healing on a live server** patches the source file. Your process still needs a reload, or a deploy for `propose` mode, before the fix is live. Until then the shield keeps blocking.
 - The range runs third-party apps (DSVW, vulpy) and real tools (sqlmap, commix), but on one machine with one attacker. The next milestone is pilots on real, maintained codebases.
+- **Volumetric DDoS** fills one server's uplink before any software sees a request. Aegis Edge handles floods of requests (rate limits, per-client concurrency, siege mode); a flood of traffic needs Cloudflare (or another network) in front: `aegis edge cloudflare on`.
 - **Aegis Edge** needs the site connector (or a firewall rule) to stop traffic that goes to the site's server directly. WebSocket is not proxied (answered 501). WordPress and 1C-Bitrix are measured on real installations in a lab, with scripted sessions; OpenCart is built from documentation and attack write-ups. None has met production traffic yet, which is what the learning week and a pilot are for. Failover needs a second machine and DNS in your zone (CNAME); a root domain without ALIAS support at the registrar has no automatic failover. The watchdog's Cloudflare provider is tested against a local fake of the API, not Cloudflare itself. The response guard reads answers up to 512 KB in full (larger or streamed ones only on the way through, so they cannot be stopped, only learned from).
 
 ## Roadmap

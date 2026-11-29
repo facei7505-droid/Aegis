@@ -3,6 +3,56 @@
 Each section is the release notes for its tag. The major tag (`v1`) used by the GitHub Action points
 at the latest `v1.x.y`.
 
+## v1.5.0
+
+The weak spots, faced: floods of traffic, borrowed experience, caching, trust, and numbers that can be
+compared with the reference WAF.
+
+- **Cloudflare in front of Aegis** (`aegis edge cloudflare on|off|refresh|status`). The free plan absorbs
+  volumetric DDoS and serves assets from its network. Aegis ships Cloudflare's published networks and
+  trusts `X-Forwarded-For` only from them, stepping left through Cloudflare hops, so visitors are still
+  told apart and an address cannot be forged around Cloudflare. `--only DOMAIN` refuses requests that skip
+  Cloudflare (403 before any work); `caddyfile --cloudflare` makes Caddy trust the same networks;
+  `status --firewall` prints rules that close 80/443 to everyone else (the `DOCKER-USER` chain for Caddy in
+  Docker, which skips ufw, and ufw otherwise).
+- **Borrowed threat intelligence** (`aegis edge intel refresh|status`). Spamhaus DROP (on by default: only
+  hijacked and criminal networks) and FireHOL level1 (opt-in), refreshed every 12 hours, looked up by
+  binary search over merged ranges; listed networks get 403 before any other check.
+- **Static cache.** CSS, JS, images and fonts that the site itself marks cacheable (`max-age`, `Expires`
+  or `Last-Modified`) are served from memory, shared by all sites, for at most 5 minutes (`cache_seconds`
+  per site, `cache_mb` for the server, `cache = false` to opt a site out). Never kept: pages and anything
+  the response guard reads, answers with `Set-Cookie`, `private` / `no-store` / `no-cache`, `Vary` other
+  than `Accept-Encoding`, requests with `Authorization` or `Range`. A reload goes to the origin and
+  refreshes the copy; `If-None-Match` and `If-Modified-Since` get 304 from memory. Hits carry
+  `X-Aegis-Cache: HIT`.
+- **Faster path.** Keep-alive connections to the origins (idle at most 4 s, retried once only for
+  GET/HEAD/OPTIONS when a reused connection turns out dead) and a cache of verdicts for repeated short
+  values: one request costs about half as much CPU.
+- **Script-context XSS.** Values are also read the way a script engine and a stylesheet read them (JS
+  escapes `\u0065` / octal / `\x`, CSS escapes and comments, UTF-7, the US-ASCII high-bit trick) and new
+  signals cover payloads that need no tag: quote breakouts into `alert(`, `top['al'+'ert'](1)`,
+  `[].filter.constructor(...)`, `(alert)(1)`, `` alert`1` ``, CSS `expression()`. A handler now has to
+  start an attribute (no more `<a href="/?online=1">` false alarm). Measured before and after on XSS lists
+  never looked at: 26% -> 30% (honestly still behind CRS here, see below).
+- **Deterministic scoring.** The OWASP CRS file/shell lists and the libinjection second opinion used to
+  stop at the first decoded form of a value that matched, and Python orders sets differently in every
+  process: the same request could be judged differently after a restart. Every form is read now and the
+  strongest hit counts.
+- **Fewer false alarms in support forms:** a value that starts with a SQL statement ("SELECT * FROM table
+  is a SQL command") breaks out of no quote and no number, so libinjection's word alone no longer blocks it.
+- **Aegis next to OWASP CRS** (`benchmarks/compare_crs.py`, `benchmarks/crseval/`): CRS 4.25 in Coraza 3.8
+  and Aegis on the same 123,000 requests. False alarms on 72,000 normal CSIC requests: Aegis 0, CRS level 1
+  6, level 2 2,990. Attacks caught: 61% / 52% / 66%. Lists never tuned on: 60% / 64% / 72%. Time per
+  request on one core: 0.41 ms (0.75 ms without the verdict cache) / 2.0 ms / 3.3 ms.
+- **Honest held-out sets.** The XSS lists studied for this release moved to the tuning section of
+  REAL_WORLD.md; new held-out XSS lists replace them (lists that mostly repeat a tuning list left out).
+- **Trust.** SECURITY.md rewritten: private reporting, response targets, safe harbour, scope, and what
+  Aegis does not protect against; `docs/.well-known/security.txt` (RFC 9116); a "How to check us" section
+  in the README, the client landing page and the sales kit.
+- Both labs re-run with the cache on: WordPress 21/21, 1C-Bitrix 17/17, 0 requests refused (the labs' PHP
+  server sends no caching headers, so nothing was cached there). A PHP-open-tag signal tried in this
+  release blocked a Bitrix admin saving a page and was taken out.
+
 ## v1.4.0
 
 Aegis Edge closes the ways around it, reads the site's answers, and is measured on a real 1C-Bitrix shop.
