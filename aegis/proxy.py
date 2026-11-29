@@ -186,6 +186,14 @@ class Proxy:
         if resp.will_close or conn.sock is None:
             conn.close()
             return
+        if not resp.isclosed():
+            # Python 3.10's read1() reaches the end of a Content-Length body without marking the answer
+            # closed, and the connection then refuses the next request (ResponseNotReady). The body has
+            # been read in full here, so closing the answer only releases the connection.
+            if resp.length != 0:
+                conn.close()
+                return
+            resp.close()
         with self._idle_lock:
             pool = self._idle.setdefault(key, [])
             if len(pool) < self.IDLE_MAX:
