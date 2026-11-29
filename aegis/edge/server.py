@@ -21,6 +21,7 @@ from datetime import date
 from pathlib import Path
 
 from ..gateway import Gateway, serve
+from ..shield.cdn import cloudflare_ranges
 from .sites import Registry, Site
 from .stats import Stats, prune_jsonl
 
@@ -36,6 +37,7 @@ class Settings:
     retention_days: int = 90
     alert_cooldown: int = 600                              # seconds between alerts of one kind per site
     guard_interval: int = 300                              # seconds between site-guard looks (0 = off)
+    cloudflare: bool = False                               # Cloudflare proxies in front: find visitors behind it
 
     @classmethod
     def load(cls, path: Path) -> "Settings":
@@ -89,7 +91,8 @@ class Edge:
         self._mtime, self._day = mtime, today
         sites = self.registry.load()
         self.sites = {s.domain: s for s in sites}
-        return self.gateway.set_apps([s.to_spec(today) for s in sites])
+        cdn = cloudflare_ranges(self.home) if self.settings.cloudflare else ()
+        return self.gateway.set_apps([s.to_spec(today, cdn) for s in sites])
 
     def shield(self, domain: str):
         site = self.site(domain)

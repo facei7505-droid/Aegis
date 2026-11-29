@@ -52,6 +52,8 @@ class ShieldConfig:
     trusted_proxies: tuple[str, ...] = ("127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
                                         "fc00::/7")  # ...and only from these addresses (your Caddy/nginx)
     proxy_hops: int = 1                 # proxies you run in front of the app; the client is that many from the right
+    cdn_networks: tuple[str, ...] = ()  # a CDN in front of those proxies (cdn.py): look past its addresses
+    require_cdn: bool = False           # refuse requests that did not come through that CDN
     log_path: str | None = None         # JSON Lines incident log
     block_oversized: bool = True        # bodies above the inspection limit cannot hide payloads
     binary_uploads: bool = True         # ...except binary media (images, archives, octet-stream); set False
@@ -102,6 +104,7 @@ class ShieldCore:
         from .policy import preset as _preset
         self.policy = _preset(self.config.preset)
         self._proxy_nets = [ipaddress.ip_network(n, strict=False) for n in self.config.trusted_proxies]
+        self._cdn_nets = [ipaddress.ip_network(n, strict=False) for n in self.config.cdn_networks]
         self._rate: dict[str, list] = {}               # client -> [window start, count]
         self._logins: dict[str, deque] = defaultdict(deque)
         self._locked: dict[str, float] = {}             # client -> login lockout end
@@ -425,11 +428,36 @@ class ShieldCore:
             return peer
         hops = [h.strip() for h in forwarded_for.split(",") if h.strip()]
         n = max(1, self.config.proxy_hops)
-        chosen = hops[-n] if len(hops) >= n else (hops[0] if hops else peer)
+        index = len(hops) - n if len(hops) >= n else 0
         try:
-            return str(ipaddress.ip_address(chosen))
+            chosen = ipaddress.ip_address(hops[index]) if hops else ipaddress.ip_address(peer)
         except ValueError:  # "unknown", "1.2.3.4:5678", garbage: judge the connection instead
             return peer
+        # Behind a CDN the address our proxy saw is the CDN's edge, and the CDN wrote the visitor just left of
+        # it. Step left only while the address is the CDN's own: anything left of a visitor is the visitor's.
+        while index > 0 and self._in_cdn(chosen):
+            index -= 1
+            try:
+                chosen = ipaddress.ip_address(hops[index])
+            except ValueError:
+                return peer
+        return str(chosen)
+
+    def via_cdn(self, peer: str, forwarded_for: str | None) -> bool:
+        """Did this request come through the CDN (the address our proxy saw is one of the CDN's)?"""
+        if not self._cdn_nets or not self._trusted_peer(peer) or not forwarded_for:
+            return False
+        hops = [h.strip() for h in forwarded_for.split(",") if h.strip()]
+        n = max(1, self.config.proxy_hops)
+        if len(hops) < n:
+            return False
+        try:
+            return self._in_cdn(ipaddress.ip_address(hops[-n]))
+        except ValueError:
+            return False
+
+    def _in_cdn(self, ip) -> bool:
+        return any(ip in net for net in self._cdn_nets)
 
     def _trusted_peer(self, peer: str) -> bool:
         try:

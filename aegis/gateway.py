@@ -347,6 +347,13 @@ class Gateway:
                 return self._api(environ, start_response)
             return self._dashboard(environ, start_response)
         spec, shield = entry
+        if shield.core.config.require_cdn and not shield.core.via_cdn(environ.get("REMOTE_ADDR", ""),
+                                                                      environ.get("HTTP_X_FORWARDED_FOR")):
+            # The site sits behind Cloudflare: someone who found Aegis's own address skips Cloudflare's DDoS
+            # absorption. Turn them away before doing any work for them.
+            start_response("403 Forbidden", [("Content-Type", "text/plain; charset=utf-8"), ("Content-Length", "0"),
+                                             ("Cache-Control", "no-store")])
+            return [b""]
         client = shield.core.client_ip(environ.get("REMOTE_ADDR", ""), environ.get("HTTP_X_FORWARDED_FOR"))
         with self._lock:
             self.requests[spec.name] += 1

@@ -55,6 +55,7 @@ class Site:
     secret: str = ""                          # signs requests to the origin (origin lock, editor passes)
     connector: bool = False                   # the site runs the Aegis connector: editors are known by its
                                               # signed pass, not by a cookie name anyone can send
+    cloudflare_only: bool = False             # behind Cloudflare: refuse anyone who reaches Aegis directly
     siege_auto: int = 1800                    # requests a minute that start siege mode by themselves (0 = never)
 
     def __post_init__(self):
@@ -86,10 +87,12 @@ class Site:
     def hosts(self) -> list[str]:
         return [self.domain, *self.aliases]
 
-    def to_spec(self, today: date | None = None) -> AppSpec:
+    def to_spec(self, today: date | None = None, cdn: tuple[str, ...] = ()) -> AppSpec:
+        """`cdn`: the CDN's networks when Cloudflare proxies in front of Aegis (Settings.cloudflare)."""
         options = {"preset": self.cms, "rate_limit": self.rate_limit, "login_limit": self.login_limit,
                    "trust_proxy": True, "proxy_hops": 1, "ban_after": 5, "ban_seconds": 900.0,
-                   "siege_auto": self.siege_auto}
+                   "siege_auto": self.siege_auto, "cdn_networks": tuple(cdn),
+                   "require_cdn": bool(cdn) and self.cloudflare_only}
         if self.connector and self.secret:
             options["editor_secret"] = self.secret
         return AppSpec(

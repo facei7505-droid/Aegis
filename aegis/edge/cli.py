@@ -32,7 +32,7 @@ CADDYFILE = """# Caddy in front of Aegis Edge: HTTPS certificates for every clie
 			read_header 10s
 			read_body 120s
 			idle 2m
-		}}
+		}}{trusted}
 	}}
 }}
 
@@ -105,9 +105,17 @@ def register(sub) -> None:
     w = cmds.add_parser("watchdog", help="run on a second machine: switch sites to their servers if Aegis dies")
     w.add_argument("--config", required=True, help="from `aegis edge failover-export`, with your DNS provider filled in")
     w.add_argument("--once", action="store_true", help="one check, for cron or testing")
+    cf = cmds.add_parser("cloudflare", help="Cloudflare in front of Aegis: DDoS absorption and CDN for free")
+    cf.add_argument("action", choices=["on", "off", "refresh", "status"],
+                    help="on/off: find visitors behind Cloudflare; refresh: download its current IP ranges")
+    cf.add_argument("--only", metavar="DOMAIN", action="append", default=[],
+                    help="with on: refuse requests to this site that skip Cloudflare (repeatable)")
+    cf.add_argument("--allow-direct", metavar="DOMAIN", action="append", default=[],
+                    help="accept direct requests to this site again")
     c = cmds.add_parser("caddyfile", help="print the Caddy config for HTTPS on demand")
     c.add_argument("--email", required=True, help="for Let's Encrypt")
     c.add_argument("--aegis", default="aegis:8080", help="where Caddy reaches Aegis (127.0.0.1:8080 without Docker)")
+    c.add_argument("--cloudflare", action="store_true", help="Cloudflare proxies in front (also on with `edge cloudflare on`)")
 
 
 def run(args) -> int:
@@ -199,6 +207,9 @@ def run(args) -> int:
             return 2
         return 0
 
+    if cmd == "cloudflare":
+        return cloudflare_command(args, home, registry)
+
     if cmd == "origin-test":
         site = registry.get(args.domain)
         if site is None:
@@ -273,7 +284,15 @@ def run(args) -> int:
         return 0
 
     if cmd == "caddyfile":
-        print(CADDYFILE.format(email=args.email, aegis=args.aegis), end="")
+        from ..shield.cdn import cloudflare_ranges
+        from .server import Settings
+        trusted = ""
+        if args.cloudflare or Settings.load(home / "settings.json").cloudflare:
+            # Behind Cloudflare, Caddy must keep the visitor address Cloudflare wrote in X-Forwarded-For (by
+            # default it replaces the header for clients it does not trust), so Aegis can find the visitor.
+            trusted = "\n\t\t# Cloudflare's networks: keep the X-Forwarded-For they send\n\t\ttrusted_proxies static " + \
+                      " ".join(cloudflare_ranges(home))
+        print(CADDYFILE.format(email=args.email, aegis=args.aegis, trusted=trusted), end="")
         return 0
     return 2
 
@@ -384,4 +403,51 @@ def origin_test(site) -> int:
         print("  ✗ origin отвечает ошибкой — DNS пока не переключайте")
         return 1
     print("Можно переключать DNS.")
+    return 0
+
+
+CLOUDFLARE_STEPS = """Схема «Cloudflare + Aegis»: Cloudflare бесплатно гасит DDoS и раздаёт статику, Aegis защищает сам сайт.
+  1. Клиент переносит DNS домена в Cloudflare (бесплатный тариф) или вы ведёте его у себя.
+  2. Запись домена в Cloudflare: CNAME (или A) на ваш сервер Aegis, оранжевое облако включено.
+  3. SSL/TLS в Cloudflare: режим «Full (strict)». Caddy на сервере Aegis выпустит свой сертификат сам.
+  4. Если сайт за Cloudflare целиком: aegis edge cloudflare on --only {example}
+     тогда запросы мимо Cloudflare (на IP Aegis напрямую) получат 403 и не съедят ресурсы.
+  5. Раз в месяц: aegis edge cloudflare refresh (Cloudflare изредка добавляет сети)."""
+
+
+def cloudflare_command(args, home: Path, registry) -> int:
+    from ..shield.cdn import cloudflare_ranges, refresh_cloudflare
+    from .server import Settings
+
+    settings_path = home / "settings.json"
+    settings = Settings.load(settings_path)
+    if args.action == "refresh":
+        try:
+            ranges = refresh_cloudflare(home)
+        except Exception as exc:  # network, odd answer: keep what we have
+            print(f"aegis edge: не удалось обновить сети Cloudflare ({exc}); остаётся прежний список", file=sys.stderr)
+            return 1
+        print(f"Сети Cloudflare обновлены: {len(ranges)}. Edge подхватит их при следующей перезагрузке списка сайтов.")
+        return 0
+    if args.action in ("on", "off"):
+        settings.cloudflare = args.action == "on"
+        settings.save(settings_path)
+    try:
+        for domain in args.only:
+            registry.update(domain, cloudflare_only=True)
+        for domain in args.allow_direct:
+            registry.update(domain, cloudflare_only=False)
+    except (KeyError, ValueError) as exc:
+        print(f"aegis edge: {exc.args[0] if exc.args else exc}", file=sys.stderr)
+        return 2
+    only = [s.domain for s in registry.load() if s.cloudflare_only]
+    state = "включён" if settings.cloudflare else "выключен"
+    print(f"Режим Cloudflare {state}; сетей в списке: {len(cloudflare_ranges(home))}.")
+    if settings.cloudflare:
+        print("Только через Cloudflare: " + (", ".join(only) if only else "ни один сайт (прямые запросы тоже принимаются)"))
+        if args.action == "on":
+            print(CLOUDFLARE_STEPS.format(example=only[0] if only else "shop.kz"))
+    elif only:
+        print("Внимание: у сайтов " + ", ".join(only) + " стоит «только через Cloudflare», но режим выключен: "
+              "это правило сейчас не действует.")
     return 0
