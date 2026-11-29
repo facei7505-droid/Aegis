@@ -35,6 +35,7 @@ from .proxy import Origin, Proxy
 from .shield import AegisShield, ShieldConfig
 from .shield.core import ShieldCore
 from .shield.gate import DEFAULT_BITS, Gate
+from .cache import DEFAULT_BYTES, DEFAULT_SECONDS, StaticCache
 from .shield.policy import is_static, normalize_path
 from .shield.immunity import SharedBans
 
@@ -195,7 +196,8 @@ def response_guard(core: ShieldCore) -> ResponseGuard:
     return ResponseGuard(core)
 
 
-def make_proxy(spec: AppSpec, recorder: TrafficRecorder | None = None, guard: Callable | None = None) -> Proxy:
+def make_proxy(spec: AppSpec, recorder: TrafficRecorder | None = None, guard: Callable | None = None,
+               cache: StaticCache | None = None) -> Proxy:
     """The proxy for one app; with a recorder, clean traffic and attack answers are kept for the canary."""
     origin = Origin(spec.upstream, preserve_host=spec.preserve_host, tls_verify=spec.tls_verify, sni=spec.sni)
 
@@ -209,8 +211,9 @@ def make_proxy(spec: AppSpec, recorder: TrafficRecorder | None = None, guard: Ca
         elif status < 400:
             recorder.add(sent.method, sent.target, sent.headers)
 
+    keep = cache if spec.options.get("cache", True) else None  # {cache = false} for a site that must not be cached
     return Proxy(origin, spec.name, on_response=record if recorder is not None else None, secret=spec.origin_secret,
-                 guard=guard)
+                 guard=guard, cache=keep, cache_seconds=int(spec.options.get("cache_seconds", DEFAULT_SECONDS)))
 
 
 # ---------------------------------------------------------------- gateway --
@@ -220,8 +223,10 @@ class Gateway:
 
     def __init__(self, apps: list[AppSpec], on_healed: Callable[[AppSpec, object], None] | None = None,
                  log_dir: str | None = None, ai_fixer=None, dashboard_token: str | None = None,
-                 shared_bans: SharedBans | None | bool = True):
+                 shared_bans: SharedBans | None | bool = True, cache_bytes: int = DEFAULT_BYTES):
         self.apps = apps
+        # Static files of every app, kept for a few minutes so they stop reaching the origins (cache.py).
+        self.cache = StaticCache(cache_bytes) if cache_bytes > 0 else None
         # Shared immunity (shield/immunity.py): an address banned on one app is banned on all of them.
         if shared_bans is True:
             shared_bans = SharedBans(Path(log_dir) / "bans.json" if log_dir else None)
@@ -277,7 +282,9 @@ class Gateway:
         core = ShieldCore(config, callbacks, shared=self.shared_bans, name=spec.name)
         guard = response_guard(core) if config.inspect_responses else None
         # Only apps that can heal need recorded traffic (the canary); other responses are streamed.
-        proxy = make_proxy(spec, recorder if spec.name in self.healers else None, guard)
+        if self.cache is not None:
+            self.cache.purge(spec.name)  # a new or changed app starts from its origin's current files
+        proxy = make_proxy(spec, recorder if spec.name in self.healers else None, guard, self.cache)
         shield = AegisShield(proxy, core=core)
         self.shields[spec.name] = shield
         self.requests.setdefault(spec.name, 0)

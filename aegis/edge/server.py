@@ -39,6 +39,7 @@ class Settings:
     guard_interval: int = 300                              # seconds between site-guard looks (0 = off)
     cloudflare: bool = False                               # Cloudflare proxies in front: find visitors behind it
     intel: list[str] = field(default_factory=lambda: ["spamhaus-drop"])  # public blocklists (shield/intel.py)
+    cache_mb: int = 64                                     # static files kept in memory for all sites (0 = off)
 
     @classmethod
     def load(cls, path: Path) -> "Settings":
@@ -65,7 +66,7 @@ class Edge:
         self._day = date.today()
         self._counted: dict[str, int] = {}
         self._stop = threading.Event()
-        self.gateway = Gateway([], log_dir=str(self.home / "logs"))
+        self.gateway = Gateway([], log_dir=str(self.home / "logs"), cache_bytes=max(0, self.settings.cache_mb) << 20)
         self.gateway.tls_names = self.knows
         self.gateway.on_incident.append(lambda spec, inc: self.stats.incident(spec.name, inc))
         if self.settings.intel:

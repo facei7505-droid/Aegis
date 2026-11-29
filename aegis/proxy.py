@@ -24,6 +24,8 @@ from dataclasses import dataclass
 from typing import Callable, Iterator
 from urllib.parse import urlsplit
 
+from .cache import DEFAULT_SECONDS, Entry, StaticCache, encoding_key, freshness, not_modified, storable
+from .shield.policy import is_static, normalize_path
 from .shield.signing import ORIGIN_HEADER, origin_auth
 
 HOP_BY_HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "proxy-connection",
@@ -87,8 +89,10 @@ class Proxy:
 
     def __init__(self, origin: Origin, name: str = "site",
                  on_response: Callable[[dict, str, dict, bytes | None, int, bytes | None], None] | None = None,
-                 secret: str | None = None, guard: Callable | None = None):
+                 secret: str | None = None, guard: Callable | None = None,
+                 cache: StaticCache | None = None, cache_seconds: int = DEFAULT_SECONDS):
         self.origin = origin
+        self.cache, self.cache_seconds = cache, cache_seconds  # static files kept for a few minutes (cache.py)
         self.name = name
         self.secret = secret  # origin lock: sign every request so the site's connector can refuse the rest
         # guard(environ, target, request headers, request body, status, body or its start, content encoding,
@@ -229,6 +233,11 @@ class Proxy:
             start_response(status, headers)
             return [body]
         headers = self.request_headers(environ)
+        cache_key = self._cache_key(environ, method, target, headers)
+        if cache_key is not None and not _wants_fresh(environ):
+            entry = self.cache.get(cache_key)
+            if entry is not None:
+                return self._from_cache(entry, environ, method, start_response)
         try:
             length = int(environ.get("CONTENT_LENGTH") or 0)
         except ValueError:
@@ -269,6 +278,20 @@ class Proxy:
         known = size is not None and size.isdigit()
         encoding = resp.getheader("Content-Encoding") or ""
         textual = self.guard is not None and _textual(resp.getheader("Content-Type"), encoding)
+        if cache_key is not None and known and not textual:
+            answer = {k.lower(): v for k, v in resp.getheaders()}
+            ttl = freshness(answer, time.time(), self.cache_seconds) if storable(resp.status, answer, int(size)) else 0
+            if ttl > 0:
+                data = resp.read()
+                self._give_back(key, conn, resp)
+                self._report(environ, target, headers, body, resp.status, data)
+                if len(data) == int(size):  # complete: only then is it the file
+                    now = time.time()
+                    self.cache.put(cache_key, Entry(f"{resp.status} {resp.reason}", out, data, now, now + ttl,
+                                                    answer.get("etag", ""), answer.get("last-modified", "")))
+                start_response(f"{resp.status} {resp.reason}",
+                               out + [("Content-Length", str(len(data))), ("X-Aegis-Cache", "MISS")])
+                return [data]
         inline = textual and getattr(self.guard, "inline", lambda *a: True)(environ, target, body)
         if (self.on_response is not None or inline) and known and int(size) <= KEEP_FOR_REPLAY:
             data = resp.read()
@@ -295,6 +318,27 @@ class Proxy:
                 self._guard(environ, target, headers, body, resp.status, prefix, encoding, False)
         return _Stream(resp, conn, tap, lambda: self._give_back(key, conn, resp))
 
+    def _cache_key(self, environ, method: str, target: str, headers: dict[str, str]) -> tuple | None:
+        if self.cache is None or method not in ("GET", "HEAD"):
+            return None
+        if environ.get("HTTP_AUTHORIZATION") or environ.get("HTTP_RANGE"):
+            return None
+        if not is_static(normalize_path(target.split("?", 1)[0])):
+            return None
+        return (self.name, headers.get("X-Forwarded-Host", "").lower(), target,
+                encoding_key(headers.get("Accept-Encoding")))
+
+    def _from_cache(self, entry: Entry, environ, method: str, start_response):
+        age = str(max(0, int(time.time() - entry.stored)))
+        if not_modified(entry, environ):
+            keep = {"cache-control", "etag", "last-modified", "expires", "vary", "date", "content-location"}
+            start_response("304 Not Modified", [(k, v) for k, v in entry.headers if k.lower() in keep] +
+                           [("Age", age), ("X-Aegis-Cache", "HIT")])
+            return [b""]
+        start_response(entry.status, entry.headers + [("Content-Length", str(len(entry.body))), ("Age", age),
+                                                      ("X-Aegis-Cache", "HIT")])
+        return [b""] if method == "HEAD" else [entry.body]
+
     def _guard(self, *args):
         try:
             return self.guard(*args)
@@ -319,6 +363,12 @@ class Proxy:
 
 
 IDEMPOTENT = {"GET", "HEAD", "OPTIONS"}
+
+
+def _wants_fresh(environ) -> bool:
+    """A visitor's reload asks past every cache; the fresh answer then refreshes the copy."""
+    asked = (environ.get("HTTP_CACHE_CONTROL", "") + "," + environ.get("HTTP_PRAGMA", "")).lower()
+    return "no-cache" in asked or "no-store" in asked or "max-age=0" in asked
 
 
 class _Stream:
