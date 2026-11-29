@@ -115,10 +115,17 @@ def restricted_path(path: str) -> str | None:
     return match.group(0) if match else None
 
 
+def _keep(strongest: dict, attack: str, weight: float, signal: str) -> None:
+    if weight > strongest.get(attack, (0.0, ""))[0]:
+        strongest[attack] = (weight, signal)
+
+
 def score(texts, classes: dict[str, float], best: tuple[str, float, list[str]]):
     """Add CRS phrase evidence to a value's scores (same independent-signal sum as the signatures)."""
-    hits = []
-    for raw in texts:
+    # Every decoded form of the value is read and each class keeps its strongest hit. (Stopping at the first
+    # form with a hit made the verdict depend on set order, which Python randomises per process.)
+    strongest: dict[str, tuple[float, str]] = {}
+    for raw in sorted(texts):
         if "/" not in raw and "\\" not in raw and "$" not in raw:
             continue
         text = normalize(raw.strip())
@@ -128,17 +135,15 @@ def score(texts, classes: dict[str, float], best: tuple[str, float, list[str]]):
         if found:
             strong = bool(_ROOTED.match(text) or _TRAVERSAL.search(text) or _WRAPPER.match(text)
                           or _HOME_DOTFILE.match(text))
-            hits.append(("path_traversal", 0.85 if strong else 0.5, f"OWASP CRS os file {found.group(0)}"))
+            _keep(strongest, "path_traversal", 0.85 if strong else 0.5, f"OWASP CRS os file {found.group(0)}")
         found = SHELL.find(text)
         if found:
             strong = bool(_SEPARATOR.search(text[:found.start()]))
             # A hit inside an absolute path (/bin/ls) is the same evidence the "absolute program path"
             # signature already weighed: counted twice, a review that mentions /bin/ls would be blocked.
             if text[found.start() - 1:found.start()] != "/":
-                hits.append(("command_injection", 0.85 if strong else 0.5, f"OWASP CRS shell {found.group(0)}"))
-        if hits:
-            break
-    for attack, weight, signal in hits:
+                _keep(strongest, "command_injection", 0.85 if strong else 0.5, f"OWASP CRS shell {found.group(0)}")
+    for attack, (weight, signal) in sorted(strongest.items()):
         score_ = round(1.0 - (1.0 - classes.get(attack, 0.0)) * (1.0 - weight), 3)
         classes[attack] = score_
         signals = (best[2] + [signal]) if best[0] == attack else [signal]

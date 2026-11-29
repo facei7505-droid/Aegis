@@ -14,7 +14,7 @@ import html
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from urllib.parse import unquote_plus
+from urllib.parse import unquote, unquote_plus
 
 from . import crs, libinjection
 
@@ -33,6 +33,8 @@ _WORD_CMDS = (
     r"dd|tee|cut|nl|od|wc|which|whereis|hostname|pwd|ps|set|ver"
 )
 _SEP = r"(?:;|&&?|\|\|?|`|\$\(|\n)"
+# Functions an XSS payload calls to prove it ran or to load more code.
+_JS_SINKS = r"alert|prompt|confirm|eval|fetch|import|setTimeout|setInterval|Function|atob"
 _C = re.DOTALL  # case-sensitive
 # Bounded horizontal whitespace. Unbounded \s* after a separator that can itself be a newline makes
 # a value of 5,000 newlines quadratic (found in review: one request could stall a worker for seconds).
@@ -93,7 +95,8 @@ SIGNATURES: dict[str, list[tuple[str, re.Pattern, float]]] = {
     ],
     "xss": [
         ("script tag", re.compile(r"<\s*script\b", _F), 0.95),
-        ("event handler", re.compile(r"<[^<>]{0,300}?\bon[a-z]{3,}[ \t]{0,10}=", _F), 0.9),
+        # The handler must start an attribute: after a space, a quote or "/" (not "?online=1" inside a link)
+        ("event handler", re.compile(r"<[^<>]{0,300}?[\s\"'/`\x00-\x1f]on[a-z]{3,}[ \t]{0,10}=", _F), 0.9),
         ("attribute breakout", re.compile(
             r"[\"'`][^<>\"'`]{0,200}?\bon(focus|blur|error|load|click|dblclick|mouse\w+|pointer\w+|key\w+|input|change|"
             r"submit|toggle|animation\w+|transition\w+|begin|end|drag\w*|wheel|scroll|copy|paste|auxclick|"
@@ -104,8 +107,39 @@ SIGNATURES: dict[str, list[tuple[str, re.Pattern, float]]] = {
         ("remote content tag", re.compile(r"<\s*(iframe|frame|embed|object|base|applet)\b[^>]*\b(src|data|code|href)\s*=|xlink:href\s*=", _F), 0.9),
         ("handler in tag", re.compile(r"<[a-z][\w:-]*(\s[^<]*?)?[\s/\"']on[a-z]{3,}\s*=", _F), 0.85),
         ("script breakout", re.compile(r"['\"`]\s*[-+*/;|&]\s*(alert|prompt|confirm|eval|fetch|import)\s*[(`]", _F), 0.9),
-        ("vbscript or data url", re.compile(r"\b(vbscript|livescript)\s*:|\bdata\s*:\s*text/html", _F), 0.85),
+        ("vbscript or data url", re.compile(r"\b(vbscript|livescript)\s*:|\bdata\s*:\s*text/html|"
+                                            r"=[ \t]{0,10}[\"']?[ \t]{0,10}mocha[ \t]{0,10}:", _F), 0.85),
         ("dom sink", re.compile(r"\b(document\.(cookie|domain|write)|window\.location)\b|\b(alert|prompt|confirm)\s*\(", _F), 0.55),
+        # Script context (the value lands inside a <script> block or a JS string): no tag needed.
+        ("closing script tag", re.compile(r"<[ \t]{0,10}/[ \t]{0,10}script[ \t]{0,10}>", _F), 0.7),
+        ("quote breakout to sink", re.compile(
+            r"['\"`\u2018\u2019\u201c\u201d](?:[ \t)\]}]{0,5}[-+*/;|&,]{1,3}|[ \t]{0,5}[)\]}]{1,5})[ \t]{0,10}"
+            r"(?:" + _JS_SINKS + r")[ \t]{0,10}[(`]", _F), 0.9),
+        ("probe call", re.compile(r"\b(alert|prompt|confirm)[ \t]{0,5}[(`][ \t]{0,5}(-?\d{1,12}|'[^'\n]{0,40}'|\"[^\"\n]{0,40}\"|"
+                                  r"document\.(cookie|domain|location)|/[^/\n]{0,40}/(\.source)?|"
+                                  r"String\.fromCharCode\([\d, ]{1,80}\))[ \t]{0,5}[)`]", _F), 0.85),
+        ("qualified sink", re.compile(r"\b(window|self|top|parent|frames|globalThis|content)[ \t]{0,5}(\.[ \t]{0,5}|"
+                                      r"\[[ \t]{0,5}['\"`])(" + _JS_SINKS + r"|open)\b", _F), 0.75),
+        ("global bracket call", re.compile(r"\b(top|self|window|parent|frames|globalThis)[ \t]{0,5}\[[^\]\n]{1,80}\]"
+                                           r"[ \t]{0,5}[(`]", _F), 0.9),
+        ("constructor chain", re.compile(r"\[[ \t]{0,5}['\"`]constructor['\"`][ \t]{0,5}\]|"
+                                         r"\.constructor[ \t]{0,5}\([ \t]{0,5}['\"`]", _F), 0.9),
+        ("sink as a value", re.compile(
+            r"\([ \t]{0,5}(alert|prompt|confirm|eval)[ \t]{0,5}\)[ \t]{0,5}[(`]|"
+            r"[=,][ \t]{0,5}(alert|prompt|confirm|eval)[ \t]{0,5}[,;][ \t]{0,5}\w{1,20}[ \t]{0,5}[(`]|"
+            r"\.(find|map|forEach|filter|some|every|call|apply|bind|then)[ \t]{0,5}\([ \t]{0,5}(alert|prompt|confirm|eval)"
+            r"[ \t]{0,5}[),]", _F), 0.85),
+        ("tagged template sink", re.compile(r"(?<![`\w])(alert|prompt|confirm|eval|Function)`[^`\s]{0,60}`", _F), 0.85),
+        ("charcode obfuscation", re.compile(r"\bString[ \t]{0,5}\.[ \t]{0,5}fromCharCode[ \t]{0,5}\(", _F), 0.7),
+        ("eval of page data", re.compile(r"\beval[ \t]{0,5}\([ \t]{0,5}(location|URL|name|atob|unescape|decodeURI\w*|"
+                                         r"document\.(URL|location|referrer|cookie)|window\.name)\b", _F), 0.9),
+        ("css script", re.compile(r"[:=][ \t]{0,10}expression[ \t]{0,10}\(|-moz-binding[ \t]{0,10}:|"
+                                  r"\bbehavior[ \t]{0,10}:[ \t]{0,10}url[ \t]{0,10}\(", _F), 0.7),
+        ("markup then sink", re.compile(r"<[a-z][\w:-]{0,30}[^<>]{0,200}>[^<]{0,100}\b(alert|prompt|confirm|eval)[ \t]{0,5}[(`]",
+                                        _F), 0.75),
+        ("sink in attribute", re.compile(r"<[a-z][\w:-]{0,30}\s[^<>]{0,300}?=[ \t]{0,5}[\"'`]?[^\"'`<>]{0,100}"
+                                         r"\b(alert|prompt|confirm|eval)[ \t]{0,5}[(`]", _F), 0.85),
+        ("mangled handler name", re.compile(r"<[^<>]{0,300}?[\s\"'/`\x00-\x1f]on[a-z]{3,}[!#$%&()*~+\-_.,:;?@\[/|\\\]^`]{1,40}=", _F), 0.85),
     ],
     "path_traversal": [
         ("dot-dot-slash", re.compile(r"\.\.[/\\]", _F), 0.85),
@@ -256,8 +290,57 @@ def variants(value: str) -> set[str]:
     out = {text, raw}
     if "0x" in raw or "0X" in raw:
         out.update(_hex_text(raw))
+    if "\\" in raw:  # al\\u0065rt, \74svg o\156load (JS string escapes), expr\65ssion (CSS escapes)
+        out |= {_js_unescape(raw), _css_text(raw)}
+    elif "/*" in raw:
+        out.add(_css_text(raw))  # CSS drops comments outright: expr/**/ession is expression
+    out |= _charset_tricks(value)
     if "\x00" in text or "\\0" in raw:
         out |= {text.replace("\x00", ""), raw.replace("\x00", "").replace("\\0", "")}
+    return out
+
+
+_JS_ESCAPE = re.compile(r"\\(?:u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|([0-7]{1,3})|(.))", re.S)
+_CSS_ESCAPE = re.compile(r"\\([0-9a-fA-F]{1,6})[ \t]?|\\(.)", re.S)
+_UTF7_TAG = re.compile(r"\+AD[w4]-?|\+ADw|\+AD4")
+
+
+def _codepoint(digits: str, base: int) -> str:
+    n = int(digits, base)
+    return chr(n) if 0 < n <= 0x10FFFF and not 0xD800 <= n <= 0xDFFF else ""
+
+
+def _js_unescape(text: str) -> str:
+    r"""What a JavaScript string literal means: \u0065, \u{65}, \x65, octal \145; \c is just c."""
+    def one(m):
+        if m.group(5) is not None:
+            return m.group(5)
+        if m.group(4) is not None:
+            return _codepoint(m.group(4), 8)
+        return _codepoint(m.group(1) or m.group(2) or m.group(3), 16)
+    return _JS_ESCAPE.sub(one, text)
+
+
+def _css_text(text: str) -> str:
+    r"""What a stylesheet means: comments vanish, \65 is e."""
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return _CSS_ESCAPE.sub(lambda m: m.group(2) if m.group(2) is not None else _codepoint(m.group(1), 16), text)
+
+
+def _charset_tricks(value: str) -> set[str]:
+    r"""Charsets an old browser or a lax decoder may apply: UTF-7 (+ADw-script+AD4-) and US-ASCII with the
+    high bit dropped (\xbcscript\xbe, shown as ¼script¾, is <script>)."""
+    out = set()
+    once = unquote(value)
+    if _UTF7_TAG.search(once):
+        try:
+            out.add(once.encode("ascii", "ignore").decode("utf-7", "ignore"))
+        except UnicodeError:
+            pass
+    if "%" in value or not value.isascii():
+        latin = unquote_plus(value, encoding="latin-1")
+        if "\xbc" in latin and "\xbe" in latin:
+            out.add("".join(chr(ord(c) & 0x7F) if 0x80 <= ord(c) <= 0xFF else c for c in latin))
     return out
 
 
@@ -333,14 +416,18 @@ def _second_opinion(texts, classes: dict[str, float], best: tuple[str, float, li
     texts = [t for t in texts if not _PLAIN.fullmatch(t)]
     if not texts:
         return best
-    sqli, sqli_text = next(((fp, t) for t in texts for ok, fp in (libinjection.is_sqli(t),) if ok), (None, ""))
+    # Every decoded form is asked (in a fixed order: which form answered first must not change the verdict);
+    # the strongest fingerprint wins.
+    found = [(fp, t) for t in sorted(texts) for ok, fp in (libinjection.is_sqli(t),) if ok]
+    strong = [(fp, t) for fp, t in found if not _weak_sqli(fp, t)]
+    sqli = (strong or found or [(None, "")])[0][0]
     xss = any(libinjection.is_xss(t) for t in texts)
     for attack, hit, signal in (("sqli", sqli is not None, f"libinjection sqli {sqli}"),
                                 ("xss", xss, "libinjection xss")):
         if not hit:
             continue
-        if attack == "sqli":  # a bare probe ('-' or "&") is short; the same fingerprint inside prose is not
-            weak = set(sqli) <= ARITHMETIC or (len(sqli) <= SHORT_FINGERPRINT and len(sqli_text.strip()) > 8)
+        if attack == "sqli":
+            weak = not strong
         else:  # outside a tag (`style=color:red`, `x onerror=y`) the HTML tokenizer guesses at attributes
             weak = not any("<" in t for t in texts)
         weight = WEAK_WEIGHT if weak else LIBINJECTION_WEIGHT
@@ -350,6 +437,15 @@ def _second_opinion(texts, classes: dict[str, float], best: tuple[str, float, li
         if score > best[1] or best[0] == attack:
             best = (attack, max(score, best[1]), signals)
     return best
+
+
+def _weak_sqli(fingerprint: str, text: str) -> bool:
+    """A bare probe ('-' or "&") is short; the same fingerprint inside prose is not. A value that *starts*
+    with a statement ("SELECT * FROM table is a SQL command", asked in a support form) breaks out of no
+    quote and no number: it is SQL only for an app that runs whatever it is sent."""
+    if set(fingerprint) <= ARITHMETIC or (len(fingerprint) <= SHORT_FINGERPRINT and len(text.strip()) > 8):
+        return True
+    return fingerprint.startswith("E") and text.lstrip()[:1].isalpha()
 
 
 REASSEMBLED = {"query", "form"}

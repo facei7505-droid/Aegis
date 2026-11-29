@@ -348,6 +348,19 @@ def test_bypasses_found_in_review_are_detected(payload):
     assert score_value(payload)[1] >= 0.8
 
 
+@pytest.mark.parametrize("payload", [  # v1.5: script context, escapes the browser undoes, old charsets
+    "'-alert(1)-'", "'}alert(1);{'", "alert`1`", "(alert)(1)", "a=alert,a(1)", "[1].find(alert)",
+    'top["al"+"ert"](1)', "top[/al/.source+/ert/.source](1)", r"al\u0065rt(1)", r"top['al\145rt'](1)",
+    r"\74svg o\156load\75alert\501\51\76", "eval(URL.slice(-8))>#alert(1)", 'window.alert("x");',
+    "left:expr/* */ession(alert('XSS'))", r"left:expr\65ssion(alert('XSS'))", "+ADw-script+AD4-alert(1)+ADw-/script+AD4-",
+    "%BCscript%BEalert(%A2XSS%A2)%BC/script%BE", '<BODY onload!#$%&()*~+-_.,:;?@[/|\\]^`=alert("XSS")>',
+    "<INPUT TYPE=\"BUTTON\" action=\"alert('XSS')\"/>", "\"'><sc\\ript>confirm(42)</script>",
+    r"[]['\146\151\154\164\145\162']['\143\157\156\163\164\162\165\143\164\157\162']('\141\154\145\162\164\50\61\51')()",
+])
+def test_script_context_xss(payload):
+    assert score_value(payload)[0] == "xss" and score_value(payload)[1] >= 0.8
+
+
 @pytest.mark.parametrize("text", [
     "Order (2 items) #4521", "Tried it; update: works now", "Hello,\nNet amount is 50 000 KZT", "Name | ID | Email",
     "Hi {{first_name}}, your order has shipped", "I like dogs; cat people too", "2 < 3 and 5 > 4",
@@ -355,6 +368,10 @@ def test_bypasses_found_in_review_are_detected(payload):
     # round 5: quotes and dashes as people write them, attributes outside a tag
     'товар "Хит" -- скидка', '"Pro" #1 продаж', "Rock 'n' roll or 'jazz'", "it's or 'that'",
     "style=color:red", "x onerror=y",
+    # v1.5: SQL and script words in questions people send to support
+    "SELECT * FROM table is a SQL command (question in support form)", "alert(s) in windows 10",
+    "regular expression (regex)", "Formula: expression (x)", "window.open in new tab", "1/2 ¼ cup ¾ cup",
+    '<a href="/?online=1">link</a>', "C:\\temp\\new\\file.txt", "eval (performance review) 2024",
 ])
 def test_false_positives_found_in_review_pass(text):
     assert score_value(text)[1] < 0.8

@@ -57,7 +57,7 @@ def test_arithmetic_fingerprint_alone_does_not_block():
 
 
 ONLY_ENGINE = [  # from SecLists XSS-RSNAKE and quick-SQLi: signatures alone let these through
-    ("<DIV STYLE=\"width: expression(alert('XSS'));\">", "xss"),
+    ("<STYLE>@import'http://ha.ckers.org/xss.css';</STYLE>", "xss"),
     ("<LINK REL=\"stylesheet\" HREF=\"http://ha.ckers.org/xss.css\">", "xss"),
     ("' or ''-'", "sqli"),
 ]
