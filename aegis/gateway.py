@@ -243,6 +243,8 @@ class Gateway:
         self.on_healed = on_healed
         self._lock = threading.Lock()
         self._inflight: dict[str, int] = {}  # visitor address -> requests being served
+        self.intel = None                    # shield.intel.Blocklist of networks refused outright
+        self.intel_blocked: dict[str, int] = {}
         self._seen_records: dict[str, int] = {}
         self.started = time.time()
         self.requests: dict[str, int] = {a.name: 0 for a in apps}
@@ -355,6 +357,14 @@ class Gateway:
                                              ("Cache-Control", "no-store")])
             return [b""]
         client = shield.core.client_ip(environ.get("REMOTE_ADDR", ""), environ.get("HTTP_X_FORWARDED_FOR"))
+        intel = self.intel
+        if intel is not None and intel.listed(client):
+            # A network on a public criminal blocklist (shield/intel.py): no inspection, no alert, no page.
+            with self._lock:
+                self.intel_blocked[spec.name] = self.intel_blocked.get(spec.name, 0) + 1
+            start_response("403 Forbidden", [("Content-Type", "text/plain; charset=utf-8"), ("Content-Length", "0"),
+                                             ("Cache-Control", "no-store")])
+            return [b""]
         with self._lock:
             self.requests[spec.name] += 1
             busy = self._inflight.get(client, 0)

@@ -112,6 +112,10 @@ def register(sub) -> None:
                     help="with on: refuse requests to this site that skip Cloudflare (repeatable)")
     cf.add_argument("--allow-direct", metavar="DOMAIN", action="append", default=[],
                     help="accept direct requests to this site again")
+    ti = cmds.add_parser("intel", help="public blocklists of criminal networks (Spamhaus DROP, FireHOL)")
+    ti.add_argument("action", choices=["refresh", "status"])
+    ti.add_argument("--enable", action="append", default=[], help="feed to use: spamhaus-drop, firehol-level1")
+    ti.add_argument("--disable", action="append", default=[], help="feed to stop using")
     c = cmds.add_parser("caddyfile", help="print the Caddy config for HTTPS on demand")
     c.add_argument("--email", required=True, help="for Let's Encrypt")
     c.add_argument("--aegis", default="aegis:8080", help="where Caddy reaches Aegis (127.0.0.1:8080 without Docker)")
@@ -209,6 +213,9 @@ def run(args) -> int:
 
     if cmd == "cloudflare":
         return cloudflare_command(args, home, registry)
+
+    if cmd == "intel":
+        return intel_command(args, home)
 
     if cmd == "origin-test":
         site = registry.get(args.domain)
@@ -450,4 +457,30 @@ def cloudflare_command(args, home: Path, registry) -> int:
     elif only:
         print("Внимание: у сайтов " + ", ".join(only) + " стоит «только через Cloudflare», но режим выключен: "
               "это правило сейчас не действует.")
+    return 0
+
+
+def intel_command(args, home: Path) -> int:
+    from ..shield.intel import FEEDS, Blocklist, refresh
+    from .server import Settings
+
+    settings_path = home / "settings.json"
+    settings = Settings.load(settings_path)
+    unknown = [n for n in args.enable + args.disable if n not in FEEDS]
+    if unknown:
+        print(f"aegis edge: нет такого списка: {', '.join(unknown)} (есть: {', '.join(FEEDS)})", file=sys.stderr)
+        return 2
+    if args.enable or args.disable:
+        names = [n for n in settings.intel if n not in args.disable]
+        names += [n for n in args.enable if n not in names]
+        settings.intel = names
+        settings.save(settings_path)
+    if args.action == "refresh":
+        for name, outcome in refresh(home, settings.intel).items():
+            print(f"  {name}: " + (f"{outcome} сетей" if isinstance(outcome, int) else f"не обновлён ({outcome})"))
+    blocklist = Blocklist.load(home, settings.intel)
+    print(f"Списки: {', '.join(settings.intel) or 'выключены'}; диапазонов в работе: {len(blocklist)}"
+          + "".join(f"\n  {name}: {count} сетей" for name, count in blocklist.sources.items()))
+    for name in settings.intel:
+        print(f"  источник: {FEEDS[name].credit}")
     return 0

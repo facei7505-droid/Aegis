@@ -38,6 +38,7 @@ class Settings:
     alert_cooldown: int = 600                              # seconds between alerts of one kind per site
     guard_interval: int = 300                              # seconds between site-guard looks (0 = off)
     cloudflare: bool = False                               # Cloudflare proxies in front: find visitors behind it
+    intel: list[str] = field(default_factory=lambda: ["spamhaus-drop"])  # public blocklists (shield/intel.py)
 
     @classmethod
     def load(cls, path: Path) -> "Settings":
@@ -67,6 +68,10 @@ class Edge:
         self.gateway = Gateway([], log_dir=str(self.home / "logs"))
         self.gateway.tls_names = self.knows
         self.gateway.on_incident.append(lambda spec, inc: self.stats.incident(spec.name, inc))
+        if self.settings.intel:
+            from ..shield.intel import Blocklist
+            self.gateway.intel = Blocklist.load(self.home, self.settings.intel)
+        self.intel_refresher = None
         self.bot = None
         if self.settings.telegram_token:
             from .telegram import Bot
@@ -127,6 +132,11 @@ class Edge:
         threading.Thread(target=self._tick, daemon=True, name="aegis-edge-tick").start()
         if self.bot:
             self.bot.start()
+        if self.settings.intel:
+            from ..shield.intel import Refresher
+            self.intel_refresher = Refresher(self.home, self.settings.intel,
+                                             apply=lambda blocklist: setattr(self.gateway, "intel", blocklist))
+            self.intel_refresher.start()
         if self.settings.guard_interval:
             from .guard import Guard
             self.guard = Guard(self, interval=self.settings.guard_interval)
@@ -135,6 +145,8 @@ class Edge:
 
     def stop(self) -> None:
         self._stop.set()
+        if self.intel_refresher:
+            self.intel_refresher.stop()
         if self.bot:
             self.bot.stop()
         if getattr(self, "guard", None):
