@@ -112,6 +112,8 @@ def register(sub) -> None:
                     help="with on: refuse requests to this site that skip Cloudflare (repeatable)")
     cf.add_argument("--allow-direct", metavar="DOMAIN", action="append", default=[],
                     help="accept direct requests to this site again")
+    cf.add_argument("--firewall", action="store_true",
+                    help="print ufw commands that open 80/443 to Cloudflare's networks only")
     ti = cmds.add_parser("intel", help="public blocklists of criminal networks (Spamhaus DROP, FireHOL)")
     ti.add_argument("action", choices=["refresh", "status"])
     ti.add_argument("--enable", action="append", default=[], help="feed to use: spamhaus-drop, firehol-level1")
@@ -422,6 +424,27 @@ CLOUDFLARE_STEPS = """Схема «Cloudflare + Aegis»: Cloudflare беспла
   5. Раз в месяц: aegis edge cloudflare refresh (Cloudflare изредка добавляет сети)."""
 
 
+def firewall_rules(ranges) -> str:
+    """Commands that open the web ports to Cloudflare's networks only, so a flood cannot be aimed at the
+    server's own IP. SSH and every other port keep their rules.
+
+    Ports Docker publishes (deploy/docker-compose.yml) skip ufw entirely: those need the DOCKER-USER chain."""
+    v4 = [n for n in ranges if ":" not in n]
+    v6 = [n for n in ranges if ":" in n]
+    lines = ["# SSH не трогаем. Проверьте, что сайты открываются через Cloudflare, прежде чем закрывать сессию.", "",
+             "# Caddy в Docker (deploy/docker-compose.yml): Docker обходит ufw, правила идут в цепочку DOCKER-USER.",
+             "iptables -I DOCKER-USER -p tcp -m multiport --dports 80,443 -j DROP",
+             "iptables -I DOCKER-USER -p udp --dport 443 -j DROP"]
+    lines += [f"iptables -I DOCKER-USER -s {net} -p tcp -m multiport --dports 80,443 -j ACCEPT" for net in v4]
+    lines += ["ip6tables -I DOCKER-USER -p tcp -m multiport --dports 80,443 -j DROP"]
+    lines += [f"ip6tables -I DOCKER-USER -s {net} -p tcp -m multiport --dports 80,443 -j ACCEPT" for net in v6]
+    lines += ["# после перезагрузки правила пропадут: apt install iptables-persistent && netfilter-persistent save", "",
+              "# Caddy без Docker: ufw."]
+    lines += [f"ufw allow proto tcp from {net} to any port 80,443" for net in ranges]
+    lines += ["ufw deny proto tcp to any port 80,443", "ufw deny proto udp to any port 443", "ufw reload"]
+    return "\n".join(lines)
+
+
 def cloudflare_command(args, home: Path, registry) -> int:
     from ..shield.cdn import cloudflare_ranges, refresh_cloudflare
     from .server import Settings
@@ -447,6 +470,9 @@ def cloudflare_command(args, home: Path, registry) -> int:
     except (KeyError, ValueError) as exc:
         print(f"aegis edge: {exc.args[0] if exc.args else exc}", file=sys.stderr)
         return 2
+    if args.firewall:
+        print(firewall_rules(cloudflare_ranges(home)))
+        return 0
     only = [s.domain for s in registry.load() if s.cloudflare_only]
     state = "включён" if settings.cloudflare else "выключен"
     print(f"Режим Cloudflare {state}; сетей в списке: {len(cloudflare_ranges(home))}.")

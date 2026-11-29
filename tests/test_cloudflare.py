@@ -87,3 +87,12 @@ def test_saved_ranges_win(tmp_path):
     (tmp_path / "cloudflare-ips.txt").write_text("# test\n10.9.0.0/16\n")
     assert cloudflare_ranges(tmp_path) == ("10.9.0.0/16",)
     assert cloudflare_ranges(tmp_path / "missing") == CLOUDFLARE
+
+
+def test_firewall_rules_cover_docker_and_ufw(tmp_path, capsys):
+    from aegis.cli import main
+    assert main(["edge", "--home", str(tmp_path), "cloudflare", "status", "--firewall"]) == 0
+    out = capsys.readouterr().out
+    assert "DOCKER-USER -s 173.245.48.0/20" in out and "ip6tables -I DOCKER-USER -s 2400:cb00::/32" in out
+    assert out.index("-j DROP") < out.index("-j ACCEPT")  # inserted first, so it ends up last
+    assert "ufw allow proto tcp from 103.21.244.0/22 to any port 80,443" in out and "ufw deny" in out
