@@ -21,3 +21,4 @@ aegis-lab/
 
 # compiled engine (aegis build-engine)
 aegis/shield/native/_libinjection.*
+benchmarks/crseval/crseval

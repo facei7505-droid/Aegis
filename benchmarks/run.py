@@ -143,6 +143,10 @@ def main():
     if h["missed"]:
         lines += ["Held-out misses: " + ", ".join(f"`{m}`" for m in h["missed"]) + ". A signature WAF is one layer: "
                   "these are why Aegis also fixes the code itself.", ""]
+    else:
+        lines += ["v1.0 missed `1' ORDER BY 3--` and `'||(SELECT version())||'`; libinjection (v1.4) catches both. "
+                  "Those misses were published with v1.0, so this set is no longer a blind test: the blind ones "
+                  "now are the held-out lists in REAL_WORLD.md.", ""]
     if h["flagged"]:
         lines += ["Held-out false positives: " + ", ".join(f"`{b}`" for b in h["flagged"]) + ".", ""]
     lines += [

@@ -1,0 +1,26 @@
+{
+ "XSS-Vectors-Mario.txt": {
+  "payloads": 275,
+  "detected": 146
+ },
+ "XSS-With-Context-Jhaddix.txt": {
+  "payloads": 1391,
+  "detected": 161
+ },
+ "XSS-EnDe-mario.txt": {
+  "payloads": 52,
+  "detected": 27
+ },
+ "XSS-EnDe-h4k.txt": {
+  "payloads": 206,
+  "detected": 133
+ },
+ "XSS-Polyglot-Ultimate-0xsobky.txt": {
+  "payloads": 1,
+  "detected": 1
+ },
+ "XSS-innerht-ml.txt": {
+  "payloads": 49,
+  "detected": 49
+ }
+}

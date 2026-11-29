@@ -1,0 +1,232 @@
+{
+ "groups": {
+  "csic normal": {
+   "requests": 72000,
+   "Aegis": 0,
+   "CRS PL1": 6,
+   "CRS PL2": 2990
+  },
+  "csic: attack syntax in a value": {
+   "requests": 5542,
+   "Aegis": 4284,
+   "CRS PL1": 3238,
+   "CRS PL2": 3976
+  },
+  "csic: unusual value, no attack syntax": {
+   "requests": 6977,
+   "Aegis": 840,
+   "CRS PL1": 1355,
+   "CRS PL2": 2333
+  },
+  "csic: backup / config file probe": {
+   "requests": 5508,
+   "Aegis": 2479,
+   "CRS PL1": 2446,
+   "CRS PL2": 2446
+  },
+  "csic: renamed parameter": {
+   "requests": 7038,
+   "Aegis": 0,
+   "CRS PL1": 0,
+   "CRS PL2": 592
+  },
+  "Generic-SQLi.txt (tuning)": {
+   "requests": 268,
+   "Aegis": 187,
+   "CRS PL1": 130,
+   "CRS PL2": 208
+  },
+  "quick-SQLi.txt (tuning)": {
+   "requests": 77,
+   "Aegis": 72,
+   "CRS PL1": 66,
+   "CRS PL2": 74
+  },
+  "sqli.auth.bypass.txt (tuning)": {
+   "requests": 96,
+   "Aegis": 96,
+   "CRS PL1": 88,
+   "CRS PL2": 96
+  },
+  "Generic-BlindSQLi.fuzzdb.txt (tuning)": {
+   "requests": 42,
+   "Aegis": 41,
+   "CRS PL1": 41,
+   "CRS PL2": 41
+  },
+  "SQLi-Polyglots.txt (tuning)": {
+   "requests": 3,
+   "Aegis": 3,
+   "CRS PL1": 3,
+   "CRS PL2": 3
+  },
+  "MySQL-SQLi-Login-Bypass.fuzzdb.txt (tuning)": {
+   "requests": 8,
+   "Aegis": 5,
+   "CRS PL1": 5,
+   "CRS PL2": 5
+  },
+  "XSS-Jhaddix.txt (tuning)": {
+   "requests": 110,
+   "Aegis": 110,
+   "CRS PL1": 110,
+   "CRS PL2": 110
+  },
+  "XSS-BruteLogic.txt (tuning)": {
+   "requests": 114,
+   "Aegis": 111,
+   "CRS PL1": 111,
+   "CRS PL2": 114
+  },
+  "XSS-Cheat-Sheet-PortSwigger.txt (tuning)": {
+   "requests": 6047,
+   "Aegis": 6047,
+   "CRS PL1": 6047,
+   "CRS PL2": 6047
+  },
+  "XSS-Polyglots.txt (tuning)": {
+   "requests": 14,
+   "Aegis": 14,
+   "CRS PL1": 14,
+   "CRS PL2": 14
+  },
+  "XSS-OFJAAAH.txt (tuning)": {
+   "requests": 2976,
+   "Aegis": 2750,
+   "CRS PL1": 2829,
+   "CRS PL2": 2888
+  },
+  "XSS-Bypass-Strings-BruteLogic.txt (tuning)": {
+   "requests": 17,
+   "Aegis": 16,
+   "CRS PL1": 12,
+   "CRS PL2": 13
+  },
+  "XSS-EnDe-evation.txt (tuning)": {
+   "requests": 207,
+   "Aegis": 102,
+   "CRS PL1": 114,
+   "CRS PL2": 130
+  },
+  "XSS-payloadbox.txt (tuning)": {
+   "requests": 2690,
+   "Aegis": 2475,
+   "CRS PL1": 2555,
+   "CRS PL2": 2610
+  },
+  "XSS-RSNAKE.txt (tuning)": {
+   "requests": 74,
+   "Aegis": 70,
+   "CRS PL1": 73,
+   "CRS PL2": 73
+  },
+  "xss-without-parentheses-semi-colons-portswigger.txt (tuning)": {
+   "requests": 8,
+   "Aegis": 8,
+   "CRS PL1": 8,
+   "CRS PL2": 8
+  },
+  "XSS-Somdev.txt (tuning)": {
+   "requests": 22,
+   "Aegis": 22,
+   "CRS PL1": 22,
+   "CRS PL2": 22
+  },
+  "LFI-Jhaddix.txt (tuning)": {
+   "requests": 930,
+   "Aegis": 837,
+   "CRS PL1": 780,
+   "CRS PL2": 834
+  },
+  "command-injection-commix.txt (tuning)": {
+   "requests": 8262,
+   "Aegis": 8262,
+   "CRS PL1": 4230,
+   "CRS PL2": 8262
+  },
+  "UnixAttacks.fuzzdb.txt (tuning)": {
+   "requests": 512,
+   "Aegis": 226,
+   "CRS PL1": 210,
+   "CRS PL2": 279
+  },
+  "MSSQL.fuzzdb.txt (held out)": {
+   "requests": 17,
+   "Aegis": 14,
+   "CRS PL1": 15,
+   "CRS PL2": 15
+  },
+  "MySQL.fuzzdb.txt (held out)": {
+   "requests": 6,
+   "Aegis": 4,
+   "CRS PL1": 4,
+   "CRS PL2": 4
+  },
+  "Oracle.fuzzdb.txt (held out)": {
+   "requests": 55,
+   "Aegis": 52,
+   "CRS PL1": 53,
+   "CRS PL2": 54
+  },
+  "XSS-Vectors-Mario.txt (held out)": {
+   "requests": 275,
+   "Aegis": 154,
+   "CRS PL1": 212,
+   "CRS PL2": 253
+  },
+  "XSS-With-Context-Jhaddix.txt (held out)": {
+   "requests": 1391,
+   "Aegis": 188,
+   "CRS PL1": 222,
+   "CRS PL2": 408
+  },
+  "XSS-EnDe-mario.txt (held out)": {
+   "requests": 52,
+   "Aegis": 45,
+   "CRS PL1": 36,
+   "CRS PL2": 40
+  },
+  "XSS-EnDe-h4k.txt (held out)": {
+   "requests": 206,
+   "Aegis": 157,
+   "CRS PL1": 157,
+   "CRS PL2": 191
+  },
+  "XSS-Polyglot-Ultimate-0xsobky.txt (held out)": {
+   "requests": 1,
+   "Aegis": 1,
+   "CRS PL1": 1,
+   "CRS PL2": 1
+  },
+  "XSS-innerht-ml.txt (held out)": {
+   "requests": 49,
+   "Aegis": 49,
+   "CRS PL1": 49,
+   "CRS PL2": 49
+  },
+  "LFI-LFISuite-pathtotest.txt (held out)": {
+   "requests": 569,
+   "Aegis": 559,
+   "CRS PL1": 565,
+   "CRS PL2": 565
+  },
+  "LFI-linux-and-windows_by-1N3@CrowdShield.txt (held out)": {
+   "requests": 1156,
+   "Aegis": 1059,
+   "CRS PL1": 1089,
+   "CRS PL2": 1144
+  }
+ },
+ "us_per_request": {
+  "Aegis": 413.2723646483896,
+  "CRS PL1": 1995.7216659314433,
+  "CRS PL2": 3283.7067542876616,
+  "Aegis without verdict cache": 745.4882056132217
+ },
+ "overlap": {
+  "aegis_only": 5572,
+  "crs_only": 608,
+  "both": 24927,
+  "neither": 6197
+ }
+}

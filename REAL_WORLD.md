@@ -4,8 +4,9 @@ Nothing below was written by the Aegis authors. Reproduce with `python benchmark
 
 Since v1.4 the shield adds libinjection (the tokenizer ModSecurity uses for SQLi/XSS) as a second
 opinion and OWASP CRS phrase lists for system files, restricted files and shell programs (used only where
-a value is a file path). Signatures alone, on the same data: quick-SQLi 70.1%, XSS-RSNAKE 71.6%,
-LFI-linux-and-windows 81.1%; with both: 93.5%, 90.5%, 91.6%. Normal traffic flagged: 0 either way.
+a value is a file path). v1.5 reads values the way a browser's script engine does (`al\u0065rt`, octal
+escapes, CSS escapes and comments, UTF-7) and adds script-context signals (`'-alert(1)-'`, `top['al'+'ert']`).
+Section 7 runs the same requests through OWASP CRS, the reference open-source rule set.
 
 ## 1. CSIC 2010: false alarms on 72,000 normal requests
 
@@ -17,7 +18,7 @@ false alarms. **The test half was never looked at while tuning.**
 | --- | --- | --- |
 | Normal, training (36,000) | 0 flagged | **0 flagged** |
 | Normal, test (36,000, held out) | 0 flagged | **0 flagged** |
-| Inspection time per request | | median 277 µs, p99 959 µs |
+| Inspection time per request | | median 83 µs, p99 716 µs (repeated short values reuse their verdict) |
 
 ## 2. CSIC 2010: 25,065 anomalous requests
 
@@ -60,42 +61,48 @@ relearned after deploys; password fields keep their relaxed threshold, and track
 
 ## 3. SecLists payload lists used while tuning
 
-Misses in these lists were studied, so these numbers are an upper bound.
+Misses in these lists were studied, so these numbers are an upper bound. The XSS lists from XSS-OFJAAAH down were held out until v1.5; their misses were studied for v1.5, so they are here now.
 
-| List | Class | Payloads | v1.0 | Now |
+| List | Class | Payloads | Before | Now |
 | --- | --- | --- | --- | --- |
-| Generic-SQLi.txt | sqli | 268 | 47.4% | **69.4%** |
-| quick-SQLi.txt | sqli | 77 | 70.1% | **93.5%** |
-| sqli.auth.bypass.txt | sqli | 96 | 100.0% | **100.0%** |
-| Generic-BlindSQLi.fuzzdb.txt | sqli | 42 | 97.6% | **97.6%** |
-| SQLi-Polyglots.txt | sqli | 3 | 100.0% | **100.0%** |
-| MySQL-SQLi-Login-Bypass.fuzzdb.txt | sqli | 8 | 62.5% | **62.5%** |
-| XSS-Jhaddix.txt | xss | 110 | 92.7% | **100.0%** |
-| XSS-BruteLogic.txt | xss | 114 | 92.1% | **97.4%** |
-| XSS-Cheat-Sheet-PortSwigger.txt | xss | 6,047 | 100.0% | **100.0%** |
-| XSS-Polyglots.txt | xss | 14 | 100.0% | **100.0%** |
-| LFI-Jhaddix.txt | path_traversal | 930 | 28.4% | **90.0%** |
-| command-injection-commix.txt | command_injection | 8,262 | 100.0% | **100.0%** |
-| UnixAttacks.fuzzdb.txt | command_injection | 512 | 38.1% | **43.9%** |
+| Generic-SQLi.txt | sqli | 268 | 47.4% (v1.0) | **69.8%** |
+| quick-SQLi.txt | sqli | 77 | 70.1% (v1.0) | **93.5%** |
+| sqli.auth.bypass.txt | sqli | 96 | 100.0% (v1.0) | **100.0%** |
+| Generic-BlindSQLi.fuzzdb.txt | sqli | 42 | 97.6% (v1.0) | **97.6%** |
+| SQLi-Polyglots.txt | sqli | 3 | 100.0% (v1.0) | **100.0%** |
+| MySQL-SQLi-Login-Bypass.fuzzdb.txt | sqli | 8 | 62.5% (v1.0) | **62.5%** |
+| XSS-Jhaddix.txt | xss | 110 | 92.7% (v1.0) | **100.0%** |
+| XSS-BruteLogic.txt | xss | 114 | 92.1% (v1.0) | **97.4%** |
+| XSS-Cheat-Sheet-PortSwigger.txt | xss | 6,047 | 100.0% (v1.0) | **100.0%** |
+| XSS-Polyglots.txt | xss | 14 | 100.0% (v1.0) | **100.0%** |
+| XSS-OFJAAAH.txt | xss | 2,976 | 78.8% (v1.0) | **92.4%** |
+| XSS-Bypass-Strings-BruteLogic.txt | xss | 17 | 5.9% (v1.0) | **94.1%** |
+| XSS-EnDe-evation.txt | xss | 207 | 25.6% (v1.0) | **49.3%** |
+| XSS-payloadbox.txt | xss | 2,690 | 78.3% (v1.0) | **92.0%** |
+| XSS-RSNAKE.txt | xss | 74 | 66.2% (v1.0) | **94.6%** |
+| xss-without-parentheses-semi-colons-portswigger.txt | xss | 8 | 100.0% (v1.0) | **100.0%** |
+| XSS-Somdev.txt | xss | 22 | 100.0% (v1.0) | **100.0%** |
+| LFI-Jhaddix.txt | path_traversal | 930 | 28.4% (v1.0) | **90.0%** |
+| command-injection-commix.txt | command_injection | 8,262 | 100.0% (v1.0) | **100.0%** |
+| UnixAttacks.fuzzdb.txt | command_injection | 512 | 38.1% (v1.0) | **44.1%** |
 
 ## 4. SecLists payload lists held out
 
-Measured once before tuning, then once after. Their misses were never looked at.
+Measured once before tuning, then once after. Their misses were never looked at. The XSS lists here were picked in v1.5 to replace the ones that moved up; their "before" (marked \*) is the measurement just before the v1.5 work.
 
-| List | Class | Payloads | v1.0 | Now |
+| List | Class | Payloads | Before | Now |
 | --- | --- | --- | --- | --- |
-| MSSQL.fuzzdb.txt | sqli | 17 | 41.2% | **82.4%** |
-| MySQL.fuzzdb.txt | sqli | 6 | 66.7% | **66.7%** |
-| Oracle.fuzzdb.txt | sqli | 55 | 92.7% | **94.5%** |
-| XSS-OFJAAAH.txt | xss | 2,976 | 78.8% | **89.7%** |
-| XSS-Bypass-Strings-BruteLogic.txt | xss | 17 | 5.9% | **5.9%** |
-| XSS-EnDe-evation.txt | xss | 207 | 25.6% | **33.3%** |
-| XSS-payloadbox.txt | xss | 2,690 | 78.3% | **89.7%** |
-| XSS-RSNAKE.txt | xss | 74 | 66.2% | **90.5%** |
-| xss-without-parentheses-semi-colons-portswigger.txt | xss | 8 | 100.0% | **100.0%** |
-| XSS-Somdev.txt | xss | 22 | 100.0% | **100.0%** |
-| LFI-LFISuite-pathtotest.txt | path_traversal | 569 | 62.6% | **98.2%** |
-| LFI-linux-and-windows_by-1N3@CrowdShield.txt | path_traversal | 1,156 | 9.3% | **91.6%** |
+| MSSQL.fuzzdb.txt | sqli | 17 | 41.2% (v1.0) | **82.4%** |
+| MySQL.fuzzdb.txt | sqli | 6 | 66.7% (v1.0) | **66.7%** |
+| Oracle.fuzzdb.txt | sqli | 55 | 92.7% (v1.0) | **94.5%** |
+| XSS-Vectors-Mario.txt | xss | 275 | 53.1%\* | **56.0%** |
+| XSS-With-Context-Jhaddix.txt | xss | 1,391 | 11.6%\* | **13.5%** |
+| XSS-EnDe-mario.txt | xss | 52 | 51.9%\* | **86.5%** |
+| XSS-EnDe-h4k.txt | xss | 206 | 64.6%\* | **76.2%** |
+| XSS-Polyglot-Ultimate-0xsobky.txt | xss | 1 | 100.0%\* | **100.0%** |
+| XSS-innerht-ml.txt | xss | 49 | 100.0%\* | **100.0%** |
+| LFI-LFISuite-pathtotest.txt | path_traversal | 569 | 62.6% (v1.0) | **98.2%** |
+| LFI-linux-and-windows_by-1N3@CrowdShield.txt | path_traversal | 1,156 | 9.3% (v1.0) | **91.6%** |
 
 ## 5. Real vulnerable applications from GitHub
 
@@ -126,6 +133,77 @@ Same DSVW, same parameter (`/?id=2`), four setups. Commands and output are in `d
 | Behind Aegis Gateway, auto-ban off | "not injectable"; some probe fragments reached the shell and produced errors, none executed |
 
 One false positive was found this way and fixed: at `--level 3` sqlmap sends `Referer: http://127.0.0.1:.../`, and the shield used to score an internal URL in `Referer` as SSRF. Referer and Origin are now excluded from the SSRF class (regression test `test_local_referer_is_not_ssrf`).
+
+## 7. Aegis next to OWASP CRS on the same requests
+
+OWASP CRS 4.25 (the rules of ModSecurity, Coraza and most open-source WAFs) running in Coraza 3.8, at
+paranoia levels 1 (the recommended start) and 2, default anomaly threshold, no exclusions. Every request
+below went to both engines. Reproduce with `benchmarks/compare_crs.py` and `benchmarks/crseval/`.
+
+| | Count | Aegis | CRS PL1 | CRS PL2 |
+| --- | --- | --- | --- | --- |
+| **Normal CSIC requests flagged** (false alarms) | 72,000 | **0** | **6** | **2,990** |
+| Attacks, every set | 51,319 | 61.1% | 52.4% | 66.1% |
+| Attacks without the commix list | 43,057 | 53.6% | 52.6% | 59.5% |
+| Held-out lists only (never tuned on) | 3,777 | 60.4% | 63.6% | 72.1% |
+| Held-out XSS lists | 1,974 | 30.1% | 34.3% | 47.7% |
+| Time per request, one core | | 0.41 ms (0.75 ms without its verdict cache) | 2.00 ms | 3.28 ms |
+
+Every list and CSIC category:
+
+| Requests | Count | Aegis | CRS PL1 | CRS PL2 |
+| --- | --- | --- | --- | --- |
+| csic normal | 72,000 | 0 flagged | 6 flagged | 2,990 flagged |
+| csic: attack syntax in a value | 5,542 | 77.3% | 58.4% | 71.7% |
+| csic: unusual value, no attack syntax | 6,977 | 12.0% | 19.4% | 33.4% |
+| csic: backup / config file probe | 5,508 | 45.0% | 44.4% | 44.4% |
+| csic: renamed parameter | 7,038 | 0.0% | 0.0% | 8.4% |
+| Generic-SQLi.txt (tuning) | 268 | 69.8% | 48.5% | 77.6% |
+| quick-SQLi.txt (tuning) | 77 | 93.5% | 85.7% | 96.1% |
+| sqli.auth.bypass.txt (tuning) | 96 | 100.0% | 91.7% | 100.0% |
+| Generic-BlindSQLi.fuzzdb.txt (tuning) | 42 | 97.6% | 97.6% | 97.6% |
+| SQLi-Polyglots.txt (tuning) | 3 | 100.0% | 100.0% | 100.0% |
+| MySQL-SQLi-Login-Bypass.fuzzdb.txt (tuning) | 8 | 62.5% | 62.5% | 62.5% |
+| XSS-Jhaddix.txt (tuning) | 110 | 100.0% | 100.0% | 100.0% |
+| XSS-BruteLogic.txt (tuning) | 114 | 97.4% | 97.4% | 100.0% |
+| XSS-Cheat-Sheet-PortSwigger.txt (tuning) | 6,047 | 100.0% | 100.0% | 100.0% |
+| XSS-Polyglots.txt (tuning) | 14 | 100.0% | 100.0% | 100.0% |
+| XSS-OFJAAAH.txt (tuning) | 2,976 | 92.4% | 95.1% | 97.0% |
+| XSS-Bypass-Strings-BruteLogic.txt (tuning) | 17 | 94.1% | 70.6% | 76.5% |
+| XSS-EnDe-evation.txt (tuning) | 207 | 49.3% | 55.1% | 62.8% |
+| XSS-payloadbox.txt (tuning) | 2,690 | 92.0% | 95.0% | 97.0% |
+| XSS-RSNAKE.txt (tuning) | 74 | 94.6% | 98.6% | 98.6% |
+| xss-without-parentheses-semi-colons-portswigger.txt (tuning) | 8 | 100.0% | 100.0% | 100.0% |
+| XSS-Somdev.txt (tuning) | 22 | 100.0% | 100.0% | 100.0% |
+| LFI-Jhaddix.txt (tuning) | 930 | 90.0% | 83.9% | 89.7% |
+| command-injection-commix.txt (tuning) | 8,262 | 100.0% | 51.2% | 100.0% |
+| UnixAttacks.fuzzdb.txt (tuning) | 512 | 44.1% | 41.0% | 54.5% |
+| MSSQL.fuzzdb.txt (held out) | 17 | 82.4% | 88.2% | 88.2% |
+| MySQL.fuzzdb.txt (held out) | 6 | 66.7% | 66.7% | 66.7% |
+| Oracle.fuzzdb.txt (held out) | 55 | 94.5% | 96.4% | 98.2% |
+| XSS-Vectors-Mario.txt (held out) | 275 | 56.0% | 77.1% | 92.0% |
+| XSS-With-Context-Jhaddix.txt (held out) | 1,391 | 13.5% | 16.0% | 29.3% |
+| XSS-EnDe-mario.txt (held out) | 52 | 86.5% | 69.2% | 76.9% |
+| XSS-EnDe-h4k.txt (held out) | 206 | 76.2% | 76.2% | 92.7% |
+| XSS-Polyglot-Ultimate-0xsobky.txt (held out) | 1 | 100.0% | 100.0% | 100.0% |
+| XSS-innerht-ml.txt (held out) | 49 | 100.0% | 100.0% | 100.0% |
+| LFI-LFISuite-pathtotest.txt (held out) | 569 | 98.2% | 99.3% | 99.3% |
+| LFI-linux-and-windows_by-1N3@CrowdShield.txt (held out) | 1,156 | 91.6% | 94.2% | 99.0% |
+
+Requests with attack syntax caught by only one of them: Aegis alone 5,572, CRS PL1 alone 608 (both 24,927, neither 6,197).
+
+How to read it:
+
+- **Tuning rows favour Aegis**: its authors studied those misses, the CRS authors never tuned on these lists.
+  The held-out rows are the fair comparison.
+- **CRS at level 2 catches the most, and flags 4% of normal traffic.** Level 1 is the level CRS itself
+  recommends to start with; real deployments then add rule exclusions per CMS, which cost detection.
+- **What CRS flags and Aegis lets through on purpose**: HTML that cannot run (`<a href>`, `<img src=http://…>`,
+  `<marquee>`), which is ordinary content on many sites, and CSIC values that are unusual but hold no attack
+  syntax (a learned profile, `learn=N`, is Aegis' answer to those: section 2b).
+- **Same input for both.** CSIC's generator sends `Accept-Charset` on every request; CRS level 2 refuses that
+  header outright (rule 920451), so it is removed for both engines (with it, level 2 flags all 72,000).
+- **Speed** is Python (Aegis) against Go (Coraza), one process on one core, the whole request inspected.
 
 ## Reading these numbers
 
@@ -211,3 +289,9 @@ Bitrix roles have not been tried.
 editor cookie posting `<script>` is now refused by Aegis (403) instead of by WordPress (401); a request
 straight to WordPress gets 403; SecLists LFI 133/150, SQLi 106/150, XSS and commands 100%.
 
+
+**Both labs, re-run with v1.5** (script-context XSS signals, static cache on): WordPress 21/21 steps and
+1C-Bitrix 17/17 steps, 0 requests refused. PHP's built-in server, which serves both labs, sends no caching
+headers for files, so nothing was cached here: the cache keeps only what the origin marks cacheable (nginx
+and Apache send `Last-Modified` by default); its rules are covered by `tests/test_cache.py`. One new signal (PHP open tags as code injection) blocked a
+Bitrix administrator saving a PHP page in the file manager during this run, so it was taken out again.
