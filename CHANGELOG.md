@@ -3,6 +3,45 @@
 Each section is the release notes for its tag. The major tag (`v1`) used by the GitHub Action points
 at the latest `v1.x.y`.
 
+## v1.6.0
+
+Closing the gaps a fresh benchmark found, and the client's side of the service: a cabinet, invoices and
+self-service connection.
+
+- **A fresh benchmark, measured before any work.** The PayloadsAllTheThings intruder lists, minus every
+  payload SecLists already holds (24,361 requests, `compare_crs.py --patt`). Before v1.6 Aegis caught 35.1%
+  of them, OWASP CRS 87.8% (level 1) and 91.5% (level 2). Each list is split in two by a hash of the payload:
+  misses in one half were read, the other half never was. Both halves are reported.
+- **Traversal the way old and lax decoders read it.** The hole was encoded path traversal (dotdotpwn:
+  27.9% against CRS's 87%): overlong UTF-8 (`%c0%af`, `%e0%80%ae`, up to six bytes, and IIS's low-six-bits
+  reading of `%c1%af`), `%u` with slash look-alikes (`%u2215`, `%u2216`, IIS best-fit `%uEFC8`, `%uF025`),
+  double-nibble escapes (`%%32%%66`), broken escapes an old decoder still turns into a slash (`%c0%qf`),
+  literal `0x2f`, `?` and control bytes in place of dots. A separate "path skeleton" carries these, read
+  only by the traversal signatures and the CRS file lists, so nothing else sees the guesses. On the blind
+  half: 35.5% → 97.9%. CSIC's 72,000 normal requests: still 0 flagged.
+- **More probes.** Column counting and true/false probes that end in a comment (`ORDER BY 3--`,
+  `WHERE 1=1 AND 1=0--`), shellshock, reverse shells (`nc -e /bin/sh`, `/dev/tcp/...`), web-shell drops
+  (`<?php system($_GET[...])`), Windows commands after a separator (`netsh`, `wmic`, `schtasks`, ...), PHP
+  complex syntax (`{${phpinfo()}}`).
+- **Two SecLists XSS lists moved to tuning.** Their misses were read for v1.6: 1,171 of the 1,391 lines of
+  XSS-With-Context-Jhaddix are names, authors and descriptions, not payloads (on its 220 payload lines Aegis
+  catches 75.0%, CRS 75.9% and 91.4%), and the Mario list is mostly harmless HTML that Aegis lets through on
+  purpose. Rule kept: a list whose misses were read is no longer called held out.
+- **Client cabinet** (`/_aegis/c/<token>` on the panel host or any protected domain; `/cabinet` in Telegram,
+  `aegis edge client link`). Every site of one client on one page: mode, whether it answers, attacks today
+  and over 30 days with a daily chart, the latest stopped requests, PDF reports, the invoice and what is paid.
+  Read-only, locked down (CSP `default-src 'none'`, `no-store`, `no-referrer`, no framing); a new link
+  cancels the old one. A "get alerts in Telegram" link joins the client's chat to all their sites.
+- **Billing without moving money.** `clients.json` keeps plan, price and paid-until; `/paid shop.kz [months]`
+  and `aegis edge client pay` record a payment; invoices («Счёт на оплату», amount in words, seller details
+  from `aegis edge seller`) print to PDF from the browser. Reminders go to the client 7, 3, 1 and 0 days
+  before the end, and to the owner 1, 7, 14 and 30 days after; protection is never switched off by itself.
+- **Self-service connection** (`signup = approve | auto`, off by default): a form on the panel host; the
+  address the domain points to becomes the origin, internal addresses are refused, the owner approves with
+  `/approve shop.kz`, the site starts in learning mode and the request page checks the DNS change itself.
+  Five requests an hour per address, fifty pending at most.
+- Windows: the intel refresher no longer reads a just-written file as slightly from the future.
+
 ## v1.5.0
 
 The weak spots, faced: floods of traffic, borrowed experience, caching, trust, and numbers that can be

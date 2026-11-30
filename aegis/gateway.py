@@ -257,6 +257,7 @@ class Gateway:
         self.log_dir, self.ai_fixer = log_dir, ai_fixer
         self.on_incident: list[Callable[[AppSpec, Incident], None]] = []  # e.g. Telegram alerts, stats
         self.tls_names: Callable[[str], bool] | None = None  # answers Caddy's on-demand TLS question
+        self.panel = None  # edge: a WSGI-like callable for /_aegis/ pages; returns None to pass the request on
         for spec in apps:
             self._mount(spec)
         threading.Thread(target=self._watch_healers, daemon=True).start()
@@ -337,6 +338,10 @@ class Gateway:
         if path == "/_aegis/ping" and host in self.by_host:  # liveness for the failover watchdog; says nothing else
             start_response("204 No Content", [("X-Aegis-Edge", "alive"), ("Cache-Control", "no-store")])
             return [b""]
+        if self.panel is not None and (path.startswith("/_aegis/") or host not in self.by_host):
+            answer = self.panel(environ, start_response)   # clients' cabinet and the connection page (edge/panel.py)
+            if answer is not None:
+                return answer
         try:
             port = int(environ.get("SERVER_PORT") or 0)
         except ValueError:

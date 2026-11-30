@@ -7,7 +7,9 @@
 
 Everything lives in one folder (default /var/lib/aegis):
     sites.json      the sites (aegis edge add / remove / pause / resume)
-    settings.json   Telegram token, owner chats, retention
+    clients.json    who pays for which sites, until when, cabinet links (aegis edge client ...)
+    signups.json    requests from the self-service connection page
+    settings.json   Telegram token, owner chats, retention, seller details for invoices
     logs/           incidents per site (attacks only, personal data masked)
     stats/          counts per site per day
 """
@@ -22,6 +24,7 @@ from pathlib import Path
 
 from ..gateway import Gateway, serve
 from ..shield.cdn import cloudflare_ranges
+from .clients import ClientBook
 from .sites import Registry, Site
 from .stats import Stats, prune_jsonl
 
@@ -40,6 +43,11 @@ class Settings:
     cloudflare: bool = False                               # Cloudflare proxies in front: find visitors behind it
     intel: list[str] = field(default_factory=lambda: ["spamhaus-drop"])  # public blocklists (shield/intel.py)
     cache_mb: int = 64                                     # static files kept in memory for all sites (0 = off)
+    panel_host: str = ""                                   # clients' cabinet and the connection page: panel.shield.kz
+    signup: str = "off"                                    # self-service connection: off | approve | auto
+    bot_username: str = ""                                 # the Telegram bot, for "get alerts" links in the cabinet
+    seller: dict = field(default_factory=dict)             # invoice details: name, iin, iban, bank, bik, kbe, address
+    payment_note: str = ""                                 # how to pay, printed on invoices ("Kaspi: ...")
 
     @classmethod
     def load(cls, path: Path) -> "Settings":
@@ -61,6 +69,7 @@ class Edge:
         self.registry = Registry(self.home / "sites.json")
         self.settings = Settings.load(self.home / "settings.json")
         self.stats = Stats(self.home / "stats")
+        self.clients = ClientBook(self.home / "clients.json")
         self.sites: dict[str, Site] = {}
         self._mtime = 0.0
         self._day = date.today()
@@ -68,6 +77,9 @@ class Edge:
         self._stop = threading.Event()
         self.gateway = Gateway([], log_dir=str(self.home / "logs"), cache_bytes=max(0, self.settings.cache_mb) << 20)
         self.gateway.tls_names = self.knows
+        from .panel import Panel
+        self.panel = Panel(self)
+        self.gateway.panel = self.panel
         self.gateway.on_incident.append(lambda spec, inc: self.stats.incident(spec.name, inc))
         if self.settings.intel:
             from ..shield.intel import Blocklist
@@ -83,6 +95,8 @@ class Edge:
 
     # ------------------------------------------------------------ sites --
     def knows(self, domain: str) -> bool:
+        if domain and domain == self.settings.panel_host:
+            return True
         return any(domain in s.hosts() for s in self.sites.values())
 
     def site(self, domain: str) -> Site | None:
@@ -107,6 +121,7 @@ class Edge:
     # ------------------------------------------------------------- loops --
     def _tick(self) -> None:
         last_flush = last_prune = 0.0
+        billed = ""
         while not self._stop.wait(2.0):
             try:
                 self.reload()
@@ -119,6 +134,9 @@ class Edge:
                         self._counted[name] = total
                     self.stats.flush()
                     last_flush = now
+                if self.bot and billed != date.today().isoformat() and time.localtime().tm_hour >= 10:
+                    billed = date.today().isoformat()
+                    self.remind_payments()
                 if now - last_prune >= 86400:
                     keep = self.settings.retention_days
                     self.stats.prune(keep)
@@ -127,6 +145,23 @@ class Edge:
                     last_prune = now
             except Exception:  # the watcher must survive anything a bad file can do
                 pass
+
+    def remind_payments(self, today: date | None = None) -> int:
+        """Once a day: clients hear before their paid period ends, the owner hears when it is overdue."""
+        from .panel import reminders
+        state = self.home / "billing-reminded.json"
+        today = today or date.today()
+        try:
+            if json.loads(state.read_text(encoding="utf-8")).get("day") == today.isoformat():
+                return 0   # a restart the same day must not send them twice
+        except (FileNotFoundError, ValueError):
+            pass
+        sent = 0
+        for chat, text in reminders(self, today):
+            self.bot.send(chat, text)
+            sent += 1
+        state.write_text(json.dumps({"day": today.isoformat(), "sent": sent}), encoding="utf-8")
+        return sent
 
     def start(self, port: int = 8080, host: str = "127.0.0.1") -> list:
         servers = serve(self.gateway, port, host)

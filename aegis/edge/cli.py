@@ -6,6 +6,10 @@
     aegis edge connector shop.kz          # PHP file for the site: only Aegis may reach it
     aegis edge serve                      # behind Caddy (deploy/)
     aegis edge report shop.kz --month 2026-11
+    aegis edge client link "ИП Ромашка"   # the client's cabinet: every site, events, reports, payment
+    aegis edge client pay "ИП Ромашка" --months 3
+    aegis edge client invoice "ИП Ромашка" --month 2026-12 > invoice.html
+    aegis edge seller --name "ИП Койлыбай" --iin ... --iban KZ... --bank ... --bik ...
 """
 from __future__ import annotations
 
@@ -68,6 +72,10 @@ def register(sub) -> None:
     i.add_argument("--contact", default="", help="shown to clients in reports (@telegram or phone)")
     i.add_argument("--brand", default="Aegis Щит")
     i.add_argument("--edge-domain", default="", help="your zone for client CNAMEs and failover (e.g. shield.kz)")
+    i.add_argument("--panel-host", default="", help="clients' cabinet and connection page (e.g. panel.shield.kz)")
+    i.add_argument("--signup", default="", choices=["", "off", "approve", "auto"],
+                   help="self-service connection page: approve = you confirm each request in Telegram")
+    i.add_argument("--bot-username", default="", help="the Telegram bot's @name, for links in the cabinet")
 
     a = cmds.add_parser("add", help="protect a site")
     a.add_argument("domain")
@@ -118,6 +126,20 @@ def register(sub) -> None:
     ti.add_argument("action", choices=["refresh", "status"])
     ti.add_argument("--enable", action="append", default=[], help="feed to use: spamhaus-drop, firehol-level1")
     ti.add_argument("--disable", action="append", default=[], help="feed to stop using")
+    cl = cmds.add_parser("client", help="clients: cabinet links, payments, invoices")
+    cl.add_argument("action", choices=["list", "add", "link", "new-link", "pay", "invoice", "set"])
+    cl.add_argument("name", nargs="?", default="", help='client name as in `edge add --client` ("ИП Ромашка") or a domain')
+    cl.add_argument("--plan", choices=["start", "business", "studio"])
+    cl.add_argument("--price", type=int, help="тенге в месяц за всё (по умолчанию по тарифу)")
+    cl.add_argument("--paid-until", help="YYYY-MM-DD")
+    cl.add_argument("--months", type=int, default=1, help="with pay: how many months were paid")
+    cl.add_argument("--month", default=date.today().strftime("%Y-%m"), help="with invoice: YYYY-MM")
+    cl.add_argument("--contact", help="@telegram or phone")
+    cl.add_argument("--bin", help="БИН/ИИН клиента для счёта")
+    se = cmds.add_parser("seller", help="your details printed on invoices")
+    for key in ("name", "iin", "iban", "bank", "bik", "kbe", "address", "phone"):
+        se.add_argument(f"--{key}")
+    se.add_argument("--payment-note", help='how to pay, e.g. "Kaspi Gold по номеру +7 ..."')
     c = cmds.add_parser("caddyfile", help="print the Caddy config for HTTPS on demand")
     c.add_argument("--email", required=True, help="for Let's Encrypt")
     c.add_argument("--aegis", default="aegis:8080", help="where Caddy reaches Aegis (127.0.0.1:8080 without Docker)")
@@ -137,7 +159,8 @@ def run(args) -> int:
         (home / "logs").mkdir(exist_ok=True)
         (home / "stats").mkdir(exist_ok=True)
         settings = Settings.load(home / "settings.json")
-        for key in ("telegram_token", "server_ip", "contact", "brand", "edge_domain"):
+        for key in ("telegram_token", "server_ip", "contact", "brand", "edge_domain", "panel_host", "signup",
+                    "bot_username"):
             value = getattr(args, key)
             if value:
                 setattr(settings, key, value)
@@ -292,6 +315,23 @@ def run(args) -> int:
             pass
         return 0
 
+    if cmd == "client":
+        return client_command(args, home, registry)
+
+    if cmd == "seller":
+        settings = Settings.load(home / "settings.json")
+        changed = {k: getattr(args, k) for k in ("name", "iin", "iban", "bank", "bik", "kbe", "address", "phone")
+                   if getattr(args, k) is not None}
+        settings.seller = {**settings.seller, **changed}
+        if args.payment_note is not None:
+            settings.payment_note = args.payment_note
+        settings.save(home / "settings.json")
+        from .clients import SELLER_FIELDS
+        for key, label in SELLER_FIELDS.items():
+            print(f"{label:<12} {settings.seller.get(key, '') or '—'}")
+        print(f"{'Оплата':<12} {settings.payment_note or '—'}")
+        return 0
+
     if cmd == "caddyfile":
         from ..shield.cdn import cloudflare_ranges
         from .server import Settings
@@ -304,6 +344,52 @@ def run(args) -> int:
         print(CADDYFILE.format(email=args.email, aegis=args.aegis, trusted=trusted), end="")
         return 0
     return 2
+
+
+def client_command(args, home: Path, registry) -> int:
+    from .clients import ClientBook, billing_ru, client_name, invoice_html, monthly_price, money, sites_of
+    from .server import Settings
+    book, settings, sites = ClientBook(home / "clients.json"), Settings.load(home / "settings.json"), registry.load()
+    if args.action == "list":
+        names = sorted({client_name(s) for s in sites} | set(book.load()), key=str.lower)
+        for name in names:
+            client = book.get(name)
+            mine = sites_of(sites, name)
+            bill = billing_ru(client) if client else "оплата не подключена"
+            price = money(monthly_price(client, len(mine))) if client else "—"
+            print(f"{name:<28} {len(mine):>2} сайт(ов)  {price:>12}  {bill}")
+        return 0
+    if not args.name:
+        print("aegis edge client: укажите клиента (имя или домен)", file=sys.stderr)
+        return 2
+    site = next((s for s in sites if args.name.lower() in s.hosts()), None)
+    name = client_name(site) if site else args.name
+    if args.action != "add" and book.get(name) is None and not sites_of(sites, name):
+        print(f"aegis edge client: нет такого клиента: {name}", file=sys.stderr)
+        return 2
+    fields = {k: getattr(args, k) for k in ("plan", "price", "paid_until", "contact", "bin") if getattr(args, k) is not None}
+    try:
+        client = book.ensure(name, plan=fields.get("plan") or (site.plan if site else "start"))
+        if args.action in ("add", "set") and fields:
+            client = book.update(name, **fields)
+        if args.action == "pay":
+            client = book.pay(name, args.months)
+        if args.action == "new-link":
+            client = book.new_token(name)
+    except (ValueError, KeyError) as exc:
+        print(f"aegis edge client: {exc}", file=sys.stderr)
+        return 2
+    mine = sites_of(sites, name)
+    if args.action == "invoice":
+        print(invoice_html(client, mine, args.month, settings.seller, settings.payment_note), end="")
+        return 0
+    host = settings.panel_host or (mine[0].domain if mine else "<домен>")
+    print(f"{client.name}: {len(mine)} сайт(ов), тариф {client.plan}, {money(monthly_price(client, len(mine)))}/мес, "
+          f"{billing_ru(client)}")
+    print(f"Кабинет: https://{host}/_aegis/c/{client.token}")
+    if args.action == "new-link":
+        print("Старая ссылка больше не работает.")
+    return 0
 
 
 class _Offline:

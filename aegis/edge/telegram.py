@@ -6,7 +6,9 @@ Who can do what:
   * anyone else: /start and /id answer with the chat id, nothing more.
 
 Commands: /status [site]  /sites  /report <site> [YYYY-MM]  /pause <site>  /resume <site>
-          /unban <ip> [site]  /id  /help
+          /unban <ip> [site]  /cabinet [site]  /id  /help
+Owner only: /approve <site>  /reject <site>  /paid <site> [months]  /signups
+A client joins their sites' alerts by opening the cabinet's Telegram link (/start c_<code>).
 
 Alerts never wait on Telegram: they go through a queue on a background thread, and repeats of the
 same kind of attack on the same site are folded into one message per cooldown.
@@ -37,7 +39,15 @@ HELP = """<b>{brand}</b>
 /resume <i>сайт</i> — включить блокировки сейчас (и закончить обучение)
 /unban <i>IP</i> [сайт] — снять блокировку с адреса
 /siege <i>сайт</i> [off] — режим осады: посетители проходят быструю проверку браузера, боты нет
+/cabinet [сайт] — ссылка на кабинет: все сайты, события, отчёты и оплата
 /id — номер этого чата"""
+
+OWNER_HELP = """
+
+<b>Для администратора</b>
+/signups — заявки на подключение
+/approve <i>сайт</i> · /reject <i>сайт</i> — подключить или отказать
+/paid <i>сайт</i> [месяцев] — отметить оплату клиента"""
 
 
 def esc(value) -> str:
@@ -193,6 +203,8 @@ class Bot:
         cmd, args = parts[0].split("@")[0].lower(), parts[1:]
         brand = esc(self.edge.settings.brand)
         mine = self._sites_for(chat)
+        if cmd == "/start" and args and args[0].startswith("c_"):
+            return self._join(chat, args[0][2:])
         if cmd in ("/start", "/id"):
             if not mine and chat not in self.edge.settings.owner_chats:
                 return (f"{brand}\nНомер этого чата: <code>{chat}</code>\n"
@@ -200,8 +212,47 @@ class Bot:
             return HELP.format(brand=brand) + f"\n\nНомер чата: <code>{chat}</code>"
         if not mine and chat not in self.edge.settings.owner_chats:
             return None
+        owner = chat in self.edge.settings.owner_chats
         if cmd == "/help":
-            return HELP.format(brand=brand)
+            return HELP.format(brand=brand) + (OWNER_HELP if owner else "")
+        if cmd == "/cabinet":
+            from .clients import client_name
+            sites = [self._pick(chat, args[0])] if args else mine
+            names = sorted({client_name(s) for s in sites if s})
+            if not names:
+                return "Укажите сайт: /cabinet shop.kz"
+            lines = []
+            for name in names[:10]:
+                client = self.edge.clients.ensure(name)
+                lines.append(f"<b>{esc(name)}</b>\n{esc(self.edge.panel.cabinet_url(client))}")
+            return ("Кабинет — все сайты, события, отчёты и оплата. Ссылка — это ключ: не пересылайте её "
+                    "посторонним.\n\n" + "\n\n".join(lines))
+        if cmd in ("/approve", "/reject", "/signups", "/paid") and not owner:
+            return None
+        if cmd == "/signups":
+            waiting = self.edge.panel.pending()
+            if not waiting:
+                return "Новых заявок нет."
+            return "<b>Заявки</b>\n" + "\n".join(
+                f"{esc(r['domain'])} — {esc(r['name'])}, {esc(r['contact'])}: /approve {esc(r['domain'])}"
+                for r in waiting[:20])
+        if cmd in ("/approve", "/reject"):
+            if not args:
+                return f"Укажите сайт: {cmd} shop.kz"
+            return (self.edge.panel.approve if cmd == "/approve" else self.edge.panel.reject)(args[0])
+        if cmd == "/paid":
+            from .clients import client_name
+            site = self._pick(chat, args[0] if args else None)
+            if site is None:
+                return "Укажите сайт: /paid shop.kz [месяцев]"
+            try:
+                months = int(args[1]) if len(args) > 1 else 1
+                client = self.edge.clients.ensure(client_name(site), plan=site.plan)
+                client = self.edge.clients.pay(client.name, months)
+            except (ValueError, KeyError) as exc:
+                return esc(str(exc))
+            from .clients import billing_ru
+            return f"<b>{esc(client.name)}</b>: {esc(billing_ru(client))}."
         if cmd == "/sites":
             if chat not in self.edge.settings.owner_chats:
                 return None
@@ -270,6 +321,21 @@ class Bot:
             self.send_document(chat, f"aegis-{site.domain}-{month}.pdf", pdf, f"Отчёт о защите {site.domain} за {month}")
             return None
         return "Не знаю такой команды. /help"
+
+    def _join(self, chat: int, code: str) -> str:
+        """The cabinet's "get alerts in Telegram" link: this chat starts getting the client's alerts."""
+        from .clients import sites_of
+        client = self.edge.clients.by_link_code(code) if len(code) == 20 else None
+        if client is None:
+            return "Ссылка не подошла. Откройте её ещё раз из кабинета."
+        mine = sites_of(self.edge.sites.values(), client.name)
+        for site in mine:
+            if chat not in site.chats:
+                self.edge.registry.update(site.domain, chats=sorted({*site.chats, chat}))
+        self.edge.reload(force=True)
+        names = ", ".join(s.domain for s in mine) or "—"
+        return (f"Готово: этот чат получает тревоги о сайтах {esc(names)}.\n"
+                "Команды: /status, /report, /pause, /cabinet. Всё: /help")
 
     def siege_alert(self, spec, on: bool, reason: str) -> None:
         site = self.edge.site(spec.name)

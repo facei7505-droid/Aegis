@@ -34,6 +34,8 @@ What a protected site gets:
 | **Cloudflare in front** | the free plan absorbs volumetric DDoS and serves assets from its network; Aegis trusts `X-Forwarded-For` only from Cloudflare's networks (so visitors are still told apart and nobody can forge an address around it), can refuse requests that skip Cloudflare, and prints the firewall rules (Docker-aware) that close the server to everyone else |
 | **Static cache** | CSS, JS, images and fonts the site marks cacheable are served from memory for up to 5 minutes; pages, answers with cookies, `private` / `Vary: Cookie` and anything behind a password never are |
 | **Borrowed threat intelligence** | Spamhaus DROP (on by default) and FireHOL level1 (opt-in), refreshed every 12 hours: hijacked and criminal networks get 403 before any other check |
+| **Client cabinet** | one secret link per client (a studio sees all its sites): mode, whether each site answers, attacks today and over 30 days, the latest stopped requests, PDF reports, the invoice and what is paid; a button joins the client's Telegram to the alerts |
+| **Billing and self-service** | plan, price and paid-until per client; invoices with the amount in words; reminders before the paid period ends; an optional connection form where the domain's current address becomes the origin and the site starts in learning mode once you `/approve` it |
 
 | Measured on real CMSs behind Aegis, driven in Chrome | WordPress ([data](benchmarks/data/wordpress_lab.json)) | 1C-Bitrix 26 shop ([data](benchmarks/data/bitrix_lab.json)) |
 | --- | --- | --- |
@@ -56,6 +58,8 @@ aegis edge watchdog --config failover.json         # on a second machine
 aegis edge cloudflare on --only shop.kz            # Cloudflare in front: DDoS and CDN; direct requests get 403
 aegis edge cloudflare status --firewall            # close 80/443 to everyone but Cloudflare
 aegis edge intel status                            # Spamhaus DROP / FireHOL blocklists
+aegis edge client link shop.kz                     # the client's cabinet; /cabinet in Telegram
+aegis edge client pay shop.kz --months 3           # record a payment; /paid shop.kz 3 in Telegram
 ```
 
 Start here: [deploy/README.ru.md](deploy/README.ru.md) (from an empty server to the first client),
@@ -113,7 +117,7 @@ Reproduce with `python benchmarks/run.py --real-world` (full details in [BENCHMA
 | False alarms on 72,000 normal requests of the public CSIC 2010 dataset (test half never seen while tuning) | **0** |
 | CSIC 2010 anomalies caught: signatures → + learned traffic profile → + strict paths (2 false alarms in 36,000) | **30 % → 72 % → 84 %** |
 | SecLists payload lists held out from tuning: LFI / MSSQL injection / XSS (lists picked in v1.5) | **9→92 % and 63→98 % / 41→82 % / 26→30 %** detected (before → after) |
-| Next to OWASP CRS 4.25 (Coraza) on the same 123,000 requests: false alarms / attacks caught / held-out lists only | Aegis **0 / 61 % / 60 %**, CRS level 1: 6 / 52 % / 64 %, level 2: 2,990 / 66 % / 72 % ([section 7](REAL_WORLD.md#7-aegis-next-to-owasp-crs-on-the-same-requests)) |
+| Next to OWASP CRS 4.25 (Coraza) on the same 147,680 requests: false alarms / attacks caught / held-out SecLists lists / fresh lists, blind half | Aegis **0 / 72.9 % / 92.0 % / 97.9 %**, CRS level 1: 6 / 63.8 % / 93.3 % / 87.8 %, level 2: 2,990 / 74.2 % / 97.7 % / 91.7 % ([section 7](REAL_WORLD.md#7-aegis-next-to-owasp-crs-on-the-same-requests); before v1.6 the fresh lists found a hole in encoded path traversal: 35 %, [7b](REAL_WORLD.md#7b-fresh-lists-what-they-showed-before-v16)) |
 | sqlmap against DSVW (a real vulnerable app by sqlmap's author): unprotected → behind Aegis Gateway | **table dumped → "not injectable"**, also with `--random-agent --tamper --level 3` |
 | Same sqlmap run after Aegis healed the code, **with no shield at all** | **"not injectable"** |
 | Holes healed live in other people's code (DSVW, vulpy) | SQL injection ×4, command injection, path traversal ×2, a login bypass whose sink was in a helper module |
@@ -269,7 +273,7 @@ checked rather than believed.
 - **Code and tests are open.** Every change runs the full suite on Linux, Windows and macOS.
 - **Every number can be recomputed** with the command next to it: public CSIC 2010 traffic, SecLists payload
   lists (with the ones never tuned on kept apart), real WordPress and 1C-Bitrix installs driven in Chrome.
-- **Next to the reference.** The same ~123,000 requests went through OWASP CRS 4.25 (the rules of ModSecurity
+- **Next to the reference.** The same ~148,000 requests went through OWASP CRS 4.25 (the rules of ModSecurity
   and Coraza): [REAL_WORLD.md, section 7](REAL_WORLD.md#7-aegis-next-to-owasp-crs-on-the-same-requests), with
   the rows where CRS is better.
 - **Review rounds** with a regression test per finding: [REVIEW.md](REVIEW.md).
