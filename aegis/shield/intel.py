@@ -186,7 +186,8 @@ class Refresher:
         as they are; otherwise the first fetch waits a little, so a server that starts and stops at once (tests,
         a crash loop) does not hammer the feeds."""
         files = [Path(self.home) / "intel" / f"{name}.txt" for name in self.names]
-        ages = [time.time() - f.stat().st_mtime for f in files if f.exists()]
+        # never negative: on Windows a just-written file's mtime can be a hair ahead of time.time()
+        ages = [max(0.0, time.time() - f.stat().st_mtime) for f in files if f.exists()]
         if len(ages) == len(files) and ages:
             return max(0.0, self.interval - max(ages))
         return 60.0
