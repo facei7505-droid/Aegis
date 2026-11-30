@@ -694,7 +694,8 @@ class _Handler(WSGIRequestHandler):
         handler = _QuietServerHandler(stdin, self.wfile, self.get_stderr(), environ, multithread=False)
         handler.request_handler = self
         handler.run(self.server.get_app())
-        upgrade = handler.environ.get("aegis.upgrade")   # ServerHandler works on its own copy of the environ
+        # ServerHandler works on its own copy of the environ, and drops it when a normal response is done
+        upgrade = (handler.environ or {}).get("aegis.upgrade")
         if upgrade:
             origin_sock, first, rest = upgrade
             self.close_connection = True

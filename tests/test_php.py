@@ -11,9 +11,10 @@ from aegis.scanner.php import fix_php, php_binary, scan_php
 pytestmark = pytest.mark.skipif(php_binary() is None, reason="php is not installed")
 
 
-def write(tmp_path, code: str, name: str = "page.php"):
+def write(tmp_path, code: str, name: str = "page.php", newline: str | None = None):
     path = tmp_path / name
-    path.write_text("<?php\n" + textwrap.dedent(code), encoding="utf-8")
+    with open(path, "w", encoding="utf-8", newline=newline) as fh:   # the platform's own line endings, like a real file
+        fh.write("<?php\n" + textwrap.dedent(code))
     return path
 
 
@@ -62,7 +63,8 @@ def test_sanitized_and_harmless_uses_stay_quiet(tmp_path, code):
 def run_php(path, get: dict) -> str:
     """The page as a visitor would get it, with these query parameters (the replayed attack)."""
     setup = "$_GET = " + "[" + ", ".join(f"'{k}' => '{v}'" for k, v in get.items()) + "]; $_REQUEST = $_GET;"
-    proc = subprocess.run([php_binary(), "-r", f"{setup} include '{path}';"], capture_output=True, text=True, timeout=30)
+    proc = subprocess.run([php_binary(), "-r", f"{setup} include '{path}';"], capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", timeout=30)
     return proc.stdout
 
 
@@ -115,6 +117,14 @@ def test_what_needs_an_author_is_escalated_not_guessed(tmp_path):
     assert not report.patches and path.read_text(encoding="utf-8") == before
     assert {e.finding.rule_id for e in report.escalated} == {"PHP-LFI", "PHP-SQLI"}
     assert any("allow" in e.reason.lower() or "prepared" in e.reason.lower() for e in report.escalated)
+
+
+def test_windows_line_endings_keep_offsets_right(tmp_path):
+    path = write(tmp_path, "$q = $_GET['q'];\necho 'Найдено: ' . $q;\n$c = unserialize($_COOKIE['c']);\n", newline="\r\n")
+    report = fix_php(str(path))
+    src = open(path, encoding="utf-8", newline="").read()
+    assert len(report.patches) == 2 and "\r\n" in src and rules(path) == []
+    assert "echo 'Найдено: ' . htmlspecialchars((string)($q), ENT_QUOTES, 'UTF-8');\r\n" in src
 
 
 def test_deserialization_fix(tmp_path):

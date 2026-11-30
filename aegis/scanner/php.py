@@ -124,7 +124,7 @@ def tokenize_many(paths: list[str]) -> list[list[Tok] | None]:
         batch = paths[i:i + 200]
         try:
             proc = subprocess.run([php, "-d", "memory_limit=512M", "-r", TOKENIZER, *batch],  # aegis: ignore[AEG002]
-                                  capture_output=True, text=True, timeout=300)
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
             raw = json.loads(proc.stdout) if proc.returncode == 0 else [None] * len(batch)
         except (subprocess.TimeoutExpired, ValueError):
             raw = [None] * len(batch)
@@ -141,8 +141,19 @@ def tokenize_many(paths: list[str]) -> list[list[Tok] | None]:
     return out
 
 
+def read_source(path: str) -> str:
+    """The file exactly as PHP sees it: line endings kept (\r\n stays \r\n), so token offsets match."""
+    with open(path, encoding="utf-8", errors="replace", newline="") as fh:
+        return fh.read()
+
+
+def write_source(path: str, source: str) -> None:
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        fh.write(source)
+
+
 def tokenize(source: str) -> list[Tok]:
-    with tempfile.NamedTemporaryFile("w", suffix=".php", delete=False, encoding="utf-8") as fh:
+    with tempfile.NamedTemporaryFile("w", suffix=".php", delete=False, encoding="utf-8", newline="") as fh:
         fh.write(source)
         name = fh.name
     try:
@@ -155,12 +166,12 @@ def tokenize(source: str) -> list[Tok]:
 
 
 def php_lint(source: str) -> tuple[bool, str]:
-    with tempfile.NamedTemporaryFile("w", suffix=".php", delete=False, encoding="utf-8") as fh:
+    with tempfile.NamedTemporaryFile("w", suffix=".php", delete=False, encoding="utf-8", newline="") as fh:
         fh.write(source)
         name = fh.name
     try:
         proc = subprocess.run([php_binary() or "php", "-l", name], capture_output=True, text=True,  # aegis: ignore[AEG002]
-                              timeout=60)
+                              encoding="utf-8", errors="replace", timeout=60)
         return proc.returncode == 0, (proc.stdout + proc.stderr).replace(name, "patched.php")
     finally:
         os.unlink(name)
@@ -496,7 +507,10 @@ class Analysis:
 
 
 def scan_php(path: str, source: str | None = None, toks: list[Tok] | None = None) -> list[Finding]:
-    source = source if source is not None else Path(path).read_text(encoding="utf-8", errors="replace")
+    if toks is not None:
+        source = "".join(t.text for t in toks)   # the offsets are into exactly this text
+    elif source is None:
+        source = read_source(path)
     return [f for f, _ in Analysis(path, source, toks).findings]
 
 
@@ -719,7 +733,7 @@ def fix_php(path: str, select=None, test_cmd: str | None = None, cwd: str | None
             write: bool = True, max_rounds: int = 60) -> PhpFixReport:
     """Fix every selected finding in a PHP file, one verified patch at a time (php -l, re-scan, tests)."""
     from ..patcher.engine import run_tests_on_copy, unified_diff
-    original = Path(path).read_text(encoding="utf-8")
+    original = read_source(path)
     source, report, attempted = original, PhpFixReport(path, original, original), set()
     for _ in range(max_rounds):
         analysis = Analysis(path, source)
@@ -759,5 +773,5 @@ def fix_php(path: str, select=None, test_cmd: str | None = None, cwd: str | None
                                                + (lint.strip()[:200] if not ok else "")))
     report.patched = source
     if write and report.changed:
-        Path(path).write_text(source, encoding="utf-8")
+        write_source(path, source)
     return report
