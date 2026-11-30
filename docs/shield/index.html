@@ -236,6 +236,7 @@ p{margin:0}
 .check input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--sodium)}
 .check .btn{min-height:56px}
 .check-done{margin-top:14px;min-height:24px;font-size:15px;color:var(--sodium)}
+.check-done a{color:var(--moon);text-underline-offset:3px}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-top:clamp(64px,8vw,96px);padding-top:24px;
   border-top:1px solid rgba(231,234,244,.1);font-size:14px;color:var(--haze)}
 footer nav{display:flex;flex-wrap:wrap;gap:22px}
@@ -511,8 +512,10 @@ footer a:hover{color:var(--moon)}
     let copied = false;
     try { await navigator.clipboard.writeText(text); copied = true; } catch (_) {}
     window.open(link, "_blank", "noopener");
-    done.textContent = copied ? "Открыли Telegram. Сообщение с адресом скопировано — вставьте его в чат."
-                              : "Открыли Telegram. Напишите в чат адрес сайта: " + site;
+    done.textContent = (copied ? "Сообщение с адресом скопировано — вставьте его в чат. " : "Напишите в чат адрес сайта: " + site + ". ");
+    const a = document.createElement("a");
+    a.href = link; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Открыть Telegram";
+    done.append(a);
   });
 
   /* The night: 23:47 to 07:00 in about nine seconds. */
