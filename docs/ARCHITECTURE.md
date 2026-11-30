@@ -102,7 +102,7 @@ The core uses only the standard library (`ast`, `urllib`, `json`, `difflib`). Th
 
 ## 5. Known limitations
 
-- Taint crosses function and module boundaries for plain function calls only (not methods, callbacks or objects). Python only, no stored-XSS tracking.
+- Taint crosses function and module boundaries for plain function calls only (not methods, callbacks or objects). No stored-XSS tracking. PHP taint (scanner/php.py) stays inside one file and passes only through known string functions.
 - Signature-based shield. Small corpora so far.
 - Route mapping covers Flask and FastAPI decorators, and prefixed blueprints/routers when only one route fits. Django URLconfs are not mapped yet: those incidents stay blocked and go to a human.
 - Argument injection (values starting with `-`) is not handled by the command fixer.

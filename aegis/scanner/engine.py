@@ -230,6 +230,8 @@ def scan_path(root: str | os.PathLike, exclude: Iterable[str] = (), disabled: se
         except (SyntaxError, UnicodeDecodeError, ValueError) as exc:
             if errors is not None:
                 errors.append(f"{file}: {exc}")
+    from .php import scan_php_path  # WordPress themes, Bitrix components: PHP, read by PHP's own tokenizer
+    findings.extend(f for f in scan_php_path(root, exclude, errors) if f.rule_id not in (disabled or set()))
     return findings
 
 

@@ -61,6 +61,11 @@ parameter shows up during learning. A real site changes, so the profile is per a
 relearned after deploys; password fields keep their relaxed threshold, and tracking parameters
 (`utm_*`, `fbclid`…) are ignored. `strict_paths` suits APIs and closed apps, not sites that add pages often.
 
+The managed edge uses a narrower mode, `profile_types`: only fields that were always numbers are judged,
+and only for SQL or shell syntax in them, which is where an injection needs no quote. Learned the same way:
+**0** of the 36,000 normal test requests flagged; attack syntax in a value 77.3% → **78.3%**; nothing else
+changes (renamed parameters and unusual values are left to the full profile).
+
 ## 3. SecLists payload lists used while tuning
 
 Misses in these lists were studied, so these numbers are an upper bound. The XSS lists from XSS-OFJAAAH down were held out until v1.5; their misses were studied for v1.5, so they are here now. XSS-Vectors-Mario and XSS-With-Context-Jhaddix moved here in v1.6 (section 7b).

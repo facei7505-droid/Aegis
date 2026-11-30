@@ -127,6 +127,21 @@ def cmd_fix(args) -> int:
         all_escalations += report.escalated
         if report.changed:
             diffs.append(report.diff)
+    from .scanner.php import fix_php, iter_php_files, php_binary
+    php_files = iter_php_files(args.path, exclude)
+    if php_files and php_binary() is None:
+        print(f"aegis: {len(php_files)} PHP file(s) skipped: install php (or set AEGIS_PHP) to fix them")
+    elif php_files:
+        for file in php_files:
+            try:
+                report = fix_php(str(file), select=select, test_cmd=args.test,
+                                 cwd=args.path if Path(args.path).is_dir() else None, write=not args.dry_run)
+            except (ValueError, UnicodeDecodeError, OSError):
+                continue
+            all_patches += report.patches
+            all_escalations += report.escalated
+            if report.changed:
+                diffs.append(report.diff)
     for p in all_patches:
         engine = "Claude" if p.engine == "ai" else "rules"
         print(f"  ✔ {p.finding.rule_id} {p.finding.title:<32} {Path(p.finding.file).name}:{p.finding.function or 'module'}"

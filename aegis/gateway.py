@@ -19,6 +19,7 @@ from __future__ import annotations
 import hmac
 import io
 import json
+import socket
 import socketserver
 import threading
 import time
@@ -590,6 +591,77 @@ def _private(address: str) -> bool:
 class _QuietServerHandler(ServerHandler):
     server_software = ""  # never announce "WSGIServer/0.2 CPython/3.x": the origin's own Server header passes
 
+    def finish_response(self):
+        if self.environ.get("aegis.upgrade"):   # a WebSocket: the origin's own 101 goes out, then the relay
+            if hasattr(self.result, "close"):
+                self.result.close()
+            self.headers_sent = True
+            return
+        super().finish_response()
+
+
+MAX_TUNNELS = 512            # open WebSockets on the whole server
+MAX_TUNNELS_PER_CLIENT = 16  # and from one address (a page opens one or two)
+TUNNEL_IDLE = 600            # seconds without a byte in either direction before a WebSocket is closed
+_tunnels = threading.BoundedSemaphore(MAX_TUNNELS)
+_tunnel_lock = threading.Lock()
+_tunnels_by_client: dict[str, int] = {}
+
+
+def relay(client_sock, client_rfile, origin_sock, first: bytes, rest: bytes, address: str) -> None:
+    """Carry a WebSocket both ways until either side closes or it goes quiet for TUNNEL_IDLE seconds."""
+    with _tunnel_lock:
+        if _tunnels_by_client.get(address, 0) >= MAX_TUNNELS_PER_CLIENT or not _tunnels.acquire(blocking=False):
+            origin_sock.close()
+            client_sock.sendall(b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            return
+        _tunnels_by_client[address] = _tunnels_by_client.get(address, 0) + 1
+    try:
+        client_sock.settimeout(TUNNEL_IDLE)
+        origin_sock.settimeout(TUNNEL_IDLE)
+        client_sock.sendall(first + rest)
+
+        def upstream():
+            try:
+                while True:
+                    data = client_rfile.read1(65536)   # buffered bytes first, then the socket
+                    if not data:
+                        break
+                    origin_sock.sendall(data)
+            except (OSError, ValueError):
+                pass
+            finally:
+                for s in (origin_sock, client_sock):
+                    try:
+                        s.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+
+        pump = threading.Thread(target=upstream, daemon=True, name="aegis-ws-up")
+        pump.start()
+        try:
+            while True:
+                data = origin_sock.recv(65536)
+                if not data:
+                    break
+                client_sock.sendall(data)
+        except OSError:
+            pass
+        finally:
+            for s in (client_sock, origin_sock):
+                try:
+                    s.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+        pump.join(timeout=5)
+    finally:
+        origin_sock.close()
+        _tunnels.release()
+        with _tunnel_lock:
+            _tunnels_by_client[address] -= 1
+            if not _tunnels_by_client[address]:
+                del _tunnels_by_client[address]
+
 
 MAX_CHUNKED = 100 * 1024 * 1024
 
@@ -622,10 +694,23 @@ class _Handler(WSGIRequestHandler):
         handler = _QuietServerHandler(stdin, self.wfile, self.get_stderr(), environ, multithread=False)
         handler.request_handler = self
         handler.run(self.server.get_app())
+        upgrade = handler.environ.get("aegis.upgrade")   # ServerHandler works on its own copy of the environ
+        if upgrade:
+            origin_sock, first, rest = upgrade
+            self.close_connection = True
+            try:
+                self.wfile.flush()
+            except OSError:
+                pass
+            relay(self.connection, self.rfile, origin_sock, first, rest,
+                  environ.get("aegis.client_ip") or environ.get("REMOTE_ADDR", ""))
 
     def get_environ(self):
         env = super().get_environ()
         env["RAW_URI"] = self.path  # forward the request target byte-for-byte
+        env["aegis.connection"] = self.connection  # the client socket, for a WebSocket relay (proxy._websocket)
+        if self.headers.get("content-type") is None:
+            env.pop("CONTENT_TYPE", None)   # wsgiref invents text/plain; the origin should see what the client sent
         if "chunked" in env.get("HTTP_TRANSFER_ENCODING", "").lower():
             # wsgiref does not de-chunk: without this the body would be neither inspected nor forwarded.
             body = _dechunk(self.rfile, MAX_CHUNKED)

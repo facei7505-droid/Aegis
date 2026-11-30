@@ -64,6 +64,7 @@ class ShieldConfig:
     learn: int = 0                      # learn this many clean requests, then flag what is unusual (0 = off)
     profile_path: str | None = None     # keep the learned traffic profile here (JSON) across restarts
     strict_paths: bool = False          # once learned, also flag paths never seen (good for closed apps and APIs)
+    profile_types: bool = False         # judge only SQL/shell syntax in fields that were always numbers (live sites)
     preset: str | None = None           # site policy: generic | wordpress | bitrix | opencart (see policy.py)
     rate_limit: int = 0                 # page requests per minute per client (files only when they 404; 0 = off)
     login_limit: int = 0                # login attempts per client inside login_window (0 = off)
@@ -117,8 +118,9 @@ class ShieldCore:
             path = self.config.profile_path
             if path and Path(path).is_file():
                 self.profile = TrafficProfile.load(path)
+                self.profile.types_only = self.config.profile_types   # the mode follows the settings, not the file
             else:
-                self.profile = TrafficProfile(strict_paths=self.config.strict_paths)
+                self.profile = TrafficProfile(strict_paths=self.config.strict_paths, types_only=self.config.profile_types)
 
     @property
     def learning(self) -> bool:

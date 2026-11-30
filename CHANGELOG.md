@@ -52,6 +52,27 @@ self-service connection.
   type is already right, so a script served as `text/plain` keeps working. On by default;
   `aegis edge add --no-harden` for a site whose pages other domains embed. `aegis check` now says which of
   its findings the shield fixes by itself.
+- **PHP: scan and fix** (`aegis scan`, `aegis fix`; needs `php`). WordPress themes and plugins and Bitrix
+  components are read with PHP's own tokenizer; request data ($_GET … $_SERVER request parts, Bitrix
+  `$request->getQuery()`, `filter_input`) is followed per function through assignments, `.=`, list(),
+  foreach, conditions and interpolation, through known string functions only, until a sanitizer that suits
+  the sink (case-insensitive: `esc_sql`, `$DB->ForSql`, `htmlspecialcharsbx`, `escapeshellarg`, `intval`,
+  casts, whitelist `preg_replace`). Compared or tested values (`$x === 'a'`, `$x ? … : …`, `isset`) do not
+  flow; array elements are tracked by key. Fixes, each checked with `php -l`, a re-scan and the tests:
+  `htmlspecialchars` for echo/print/`<?=`, `escapeshellarg` (replacing the old quotes), `esc_sql` /
+  `$DB->ForSql` / `mysqli_real_escape_string` inside SQL quotes and `intval` after `=`/`IN (`/`LIMIT`,
+  `['allowed_classes' => false]` for `unserialize`. Inclusion, file access and eval are escalated with advice.
+  On a real WordPress 6 and 1C-Bitrix 26 install (11,937 files, 11 s): one finding.
+- **Numbers-only learned profile** on the edge (`learn_types`, on by default): the learning week also
+  notes which fields always arrive as numbers; SQL or shell syntax in such a field is then stopped
+  (`?id=5 OR 1=1`, `?id=1 ORDER BY 3`, `?page=2;id`), the quote-less injection a signature must let pass in
+  text fields. New fields, symbols or longer values say nothing in this mode. CSIC: 0 of 36,000 normal test
+  requests flagged; attack-syntax requests 77.3% → 78.3%.
+- **WebSocket** is proxied: the handshake is inspected like any request (and signed for the origin lock),
+  then the connection is relayed both ways; 16 per address, 512 per server, closed after 10 idle minutes.
+  Other upgrades still get 501.
+- The gateway no longer sends the origin a `Content-Type: text/plain` the client never sent (wsgiref
+  invents it for requests without a body).
 - Windows: the intel refresher no longer reads a just-written file as slightly from the future.
 
 ## v1.5.0

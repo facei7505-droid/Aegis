@@ -58,6 +58,7 @@ class Site:
     cloudflare_only: bool = False             # behind Cloudflare: refuse anyone who reaches Aegis directly
     siege_auto: int = 1800                    # requests a minute that start siege mode by themselves (0 = never)
     harden: bool = True                       # add missing security headers, hide version banners (proxy.harden)
+    learn_types: int = 3000                   # clean requests to learn which fields are numbers (0 = off)
 
     def __post_init__(self):
         self.domain = normalize_domain(self.domain)
@@ -94,6 +95,8 @@ class Site:
                    "trust_proxy": True, "proxy_hops": 1, "ban_after": 5, "ban_seconds": 900.0,
                    "siege_auto": self.siege_auto, "cdn_networks": tuple(cdn),
                    "require_cdn": bool(cdn) and self.cloudflare_only, "harden": self.harden}
+        if self.learn_types:  # numbers-only profile: quote-less injection where it works (shield/profile.py)
+            options.update(learn=self.learn_types, profile_types=True)
         if self.connector and self.secret:
             options["editor_secret"] = self.secret
         return AppSpec(

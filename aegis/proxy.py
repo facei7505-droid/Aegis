@@ -270,10 +270,13 @@ class Proxy:
         method = environ.get("REQUEST_METHOD", "GET")
         target = self.target(environ)
         if environ.get("HTTP_UPGRADE"):
+            if environ["HTTP_UPGRADE"].strip().lower() == "websocket" and method == "GET" \
+                    and environ.get("aegis.connection") is not None:
+                return self._websocket(environ, target, start_response)
             status, headers, body = error_page(
-                "501 Not Implemented", "WebSocket не поддерживается",
-                "Этот адрес использует WebSocket, а защита сайта пока пропускает только обычные HTTP-запросы.",
-                "WebSocket connections are not proxied.")
+                "501 Not Implemented", "Протокол не поддерживается",
+                "Этот адрес просит сменить протокол, а защита сайта пропускает HTTP и WebSocket.",
+                "Only HTTP and WebSocket are proxied.")
             start_response(status, headers)
             return [body]
         headers = self.request_headers(environ)
@@ -363,6 +366,48 @@ class Proxy:
             def tap(prefix: bytes):
                 self._guard(environ, target, headers, body, resp.status, prefix, encoding, False)
         return _Stream(resp, conn, tap, lambda: self._give_back(key, conn, resp))
+
+    def _websocket(self, environ, target: str, start_response):
+        """Open the WebSocket on the origin; the server relays the bytes once this request is answered.
+
+        The handshake is an ordinary GET, so the shield has already judged its address, query and cookies
+        (and the origin lock signs it). The messages that follow are passed through unread."""
+        headers = self.request_headers(environ)
+        headers["Connection"], headers["Upgrade"] = "Upgrade", "websocket"
+        head = f"GET {target} HTTP/1.1\r\n" + "".join(f"{k}: {v}\r\n" for k, v in headers.items()) + "\r\n"
+        conn = self._connection(environ)
+        try:
+            conn.connect()
+            sock = conn.sock
+            sock.settimeout(self.origin.read_timeout)
+            sock.sendall(head.encode("latin-1"))
+            answer = b""
+            while b"\r\n\r\n" not in answer:
+                chunk = sock.recv(16384)
+                if not chunk or len(answer) > 65536:
+                    raise OSError("the origin did not answer the WebSocket handshake")
+                answer += chunk
+        except (OSError, ValueError, UnicodeError) as exc:
+            conn.close()
+            status, out, page = error_page(
+                "502 Bad Gateway", "Сайт временно недоступен",
+                "Сервер сайта не принял соединение. Попробуйте обновить страницу.",
+                f"The origin did not accept the WebSocket ({exc.__class__.__name__}).")
+            start_response(status, out)
+            return [page]
+        raw_head, rest = answer.split(b"\r\n\r\n", 1)
+        lines = raw_head.decode("latin-1").split("\r\n")
+        code = lines[0].split(" ", 2)[1] if len(lines[0].split(" ")) > 1 else ""
+        if code != "101":
+            sock.close()
+            reason = lines[0].split(" ", 2)[2] if len(lines[0].split(" ", 2)) > 2 else "Refused"
+            start_response(f"{code if code.isdigit() else '502'} {reason}", [("Content-Length", "0")])
+            return [b""]
+        kept = [line for line in lines[1:] if not line.lower().startswith("x-aegis-")]
+        environ["aegis.upgrade"] = (sock, ("\r\n".join([lines[0], *kept]) + "\r\n\r\n").encode("latin-1"), rest)
+        self._report(environ, target, headers, None, 101, None)
+        start_response("101 Switching Protocols", [])
+        return []
 
     def _cache_key(self, environ, method: str, target: str, headers: dict[str, str]) -> tuple | None:
         if self.cache is None or method not in ("GET", "HEAD"):

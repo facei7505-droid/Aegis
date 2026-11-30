@@ -147,10 +147,17 @@ def test_dead_origin_gets_a_page_not_a_traceback():
     assert resp.status == 502 and "Сайт временно недоступен".encode() in body
 
 
-def test_websocket_upgrade_is_refused_clearly(origin):
+def test_other_upgrades_are_refused_clearly(origin):
     spec = AppSpec("shop", f"http://127.0.0.1:{origin}", ["shop.kz"], preserve_host=True, heal="off")
-    resp, _ = through(spec, headers={"Upgrade": "websocket", "Connection": "Upgrade"})
+    resp, _ = through(spec, headers={"Upgrade": "h2c", "Connection": "Upgrade"})
     assert resp.status == 501
+
+
+def test_websocket_to_a_site_without_one_gets_the_sites_answer(origin):
+    spec = AppSpec("shop", f"http://127.0.0.1:{origin}", ["shop.kz"], preserve_host=True, heal="off")
+    resp, _ = through(spec, headers={"Upgrade": "websocket", "Connection": "Upgrade",
+                                     "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==", "Sec-WebSocket-Version": "13"})
+    assert resp.status != 101 and resp.status < 500     # the origin answered as plain HTTP: no tunnel
 
 
 def test_blocked_visitor_sees_a_page_and_api_client_gets_json(origin):
