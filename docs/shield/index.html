@@ -3,339 +3,559 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aegis Щит — защита сайта</title>
-<meta name="description" content="Защита сайта от взлома за 9 900 ₸ в месяц: подключение за 15 минут сменой DNS, тревоги в Telegram и отчёт каждый месяц.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<title>Aegis Щит — защита сайта от взлома</title>
+<meta name="description" content="Защита сайта от взлома за 9 900 ₸ в месяц: подключение за 15 минут сменой DNS, тревоги в Telegram и отчёт каждый месяц. Первая неделя бесплатно.">
+<meta property="og:title" content="Aegis Щит — ваш сайт под охраной. Даже ночью.">
+<meta property="og:description" content="Защита от взлома для сайтов на WordPress и 1С-Битрикс. Подключение за 15 минут, первая неделя бесплатно.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0F1530">
+<link rel="preload" href="fonts/geologica.woff" as="font" type="font/woff" crossorigin>
 <style>
 /*
-VOICE   plain-spoken, calm, for a shop owner in Shymkent: what happens, what we do, what it costs
-IDEA    the enamel plate on a guarded building: "Объект под охраной" — a site with a guard on duty
-PICTURE a phone with the guard's Telegram reports beside the plate; the monthly report as a paper sheet
-COLOUR  white ground, deep guard-green bands, enamel blue plate, signal red only for "stopped"
-TYPE    Unbounded for headlines (enamel-sign weight), Golos Text for reading; four sizes
-LAYOUT  hero split on wide screens, stacked on phones: title, picture, buttons; then bands
+IDEA    A night on a guarded site, played in ten seconds: the clock runs from 23:47 to 07:00, the guard's
+        log fills, the sky over the hero dawns, and the owner gets a "good morning" message. Everything
+        below is daytime: calm, plain, readable.
+COLOUR  night #0F1530 (sky over Shymkent), dusk #1B2350, sodium #FFB23F (the street lamp: the only accent,
+        used for what was stopped), frost #EEF1F7 (day), paper #FFFFFF, slate #59617D (secondary text).
+TYPE    Geologica for everything people read; Tektur only where a guard's console shows a readout
+        (the clock, log times, measured numbers).
+MOTION  One orchestrated moment (the night), replayable on request. FAQ answers open where asked.
+        prefers-reduced-motion shows the finished morning at once.
 */
-:root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#0e1513);--ink:light-dark(#14211c,#e9f0ec);--muted:light-dark(#56665f,#9fb0a8);
-  --band:light-dark(#0f4a3b,#0b3a2e);--band-ink:#eef6f2;--soft:light-dark(#eef4f1,#16211d);--line:light-dark(#d8e2dd,#26332e);
-  --enamel:#1b4fa3;--enamel-deep:#123a7c;--red:#d7263d;--ok:#13805b;--card:light-dark(#ffffff,#121b18)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Golos Text",system-ui,sans-serif;overflow-x:clip}
-a{color:inherit}
-h1,h2,h3{font-family:Unbounded,"Golos Text",sans-serif;line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.01em}
-h1{font-size:clamp(34px,5.4vw,54px)}
-h2{font-size:clamp(26px,3.4vw,38px)}
-h3{font-size:18px;line-height:1.3}
-p{margin:0}
-.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,18px)}
-.band{padding:clamp(44px,7vw,96px) 0}
-.lead{font-size:clamp(17px,1.6vw,20px);color:var(--muted);max-width:34em}
-.btn{display:inline-flex;align-items:center;gap:.5em;min-height:48px;padding:0 22px;border-radius:12px;font-weight:600;
-  text-decoration:none;border:2px solid transparent;transition:transform .15s}
-.btn:hover{transform:translateY(-1px)}
-.btn:focus-visible{outline:3px solid var(--enamel);outline-offset:3px}
-.primary{background:var(--band);color:var(--band-ink)}
-.ghost{border-color:var(--line)}
-nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);
-  border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;font-family:Unbounded,sans-serif;font-weight:700;text-decoration:none}
-.links{display:flex;gap:22px;font-size:15px}.links a{text-decoration:none;color:var(--muted)}
-@media(max-width:760px){.links{display:none}}
-/* hero */
-.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(28px,5vw,64px);align-items:center;
-  padding-top:clamp(36px,6vw,80px);padding-bottom:clamp(40px,6vw,72px)}
-.hero .lead{margin:20px 0 28px}
-.cta{display:flex;flex-wrap:wrap;gap:12px}
-.fine{margin-top:16px;font-size:14px;color:var(--muted)}
-.stage{position:relative;min-height:520px}
-.plate{position:absolute;left:0;bottom:30px;width:calc(100% - min(310px,66%) + 22px);max-width:300px;z-index:2;
-  filter:drop-shadow(0 18px 24px rgba(10,30,60,.3));transform:rotate(-4deg)}
-.phone{position:absolute;right:0;top:0;width:min(310px,66%);border-radius:34px;padding:12px;background:#0b1210;
-  box-shadow:0 30px 60px rgba(8,30,22,.28),inset 0 0 0 2px #26332e}
-.screen{border-radius:24px;overflow:hidden;background:#dfe9e4;min-height:480px;display:flex;flex-direction:column}
-:root[data-theme=dark] .screen{background:#13201b}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .screen{background:#13201b}}
-.chat-head{background:#1b2a24;color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center}
-.ava{width:34px;height:34px;border-radius:50%;background:var(--band);display:grid;place-items:center;flex:none}
-.chat-head b{font-size:14px;display:block}.chat-head span{font-size:12px;opacity:.7}
-.msgs{padding:14px 12px;display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.45}
-.msg{background:var(--card);color:var(--ink);border-radius:14px 14px 14px 4px;padding:9px 12px;box-shadow:0 1px 2px rgba(0,0,0,.08);
-  max-width:92%;opacity:0;transform:translateY(8px);animation:pop .5s ease forwards}
-.msg:nth-child(2){animation-delay:.6s}.msg:nth-child(3){animation-delay:1.2s}.msg:nth-child(4){animation-delay:1.8s}
-.msg.me{align-self:flex-end;background:#d6f5c9;color:#14211c;border-radius:14px 14px 4px 14px}
-.msg .t{font-size:11px;color:var(--muted);float:right;margin:6px 0 0 10px}
-.stop{color:var(--red);font-weight:600}
-.doc{display:flex;gap:10px;align-items:center}
-.doc i{width:34px;height:40px;border-radius:5px;background:var(--red);color:#fff;font:600 10px/40px "Golos Text";text-align:center;
-  font-style:normal;flex:none}
-@keyframes pop{to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.msg{animation:none;opacity:1;transform:none}}
-@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}
-  .stage{min-height:0;max-width:420px;width:100%;margin:0 auto;display:flex;flex-direction:column;align-items:center}
-  .phone{position:relative;width:min(330px,100%)}
-  .plate{position:relative;bottom:auto;order:2;width:min(260px,72%);margin-top:-52px;transform:rotate(-3deg)}}
+@font-face{font-family:"Geologica";src:url("fonts/geologica.woff") format("woff");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Tektur";src:url("fonts/tektur.woff") format("woff");font-weight:400 900;font-display:swap}
 
-/* facts */
-.dark{background:var(--band);color:var(--band-ink)}
-.dark .lead{color:color-mix(in srgb,var(--band-ink) 78%,transparent)}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:36px}
-.fact{border-top:2px solid color-mix(in srgb,var(--band-ink) 30%,transparent);padding-top:16px}
-.fact b{font-family:Unbounded,sans-serif;font-size:clamp(28px,3vw,36px);display:block;line-height:1.1;margin-bottom:8px}
-.fact p{color:color-mix(in srgb,var(--band-ink) 80%,transparent);font-size:15.5px}
-@media(max-width:760px){.facts{grid-template-columns:minmax(0,1fr)}}
-#more .fact{border-top-color:var(--line)} #more .fact p{color:var(--muted)}
-#more .fact b{font-size:20px;line-height:1.25;display:block;margin-bottom:8px}
-#trust .fact{border-top-color:var(--line)} #trust .fact p{color:var(--muted)}
-#trust .fact b{font-size:20px;line-height:1.25;display:block;margin-bottom:8px}
-#trust .fact a{color:inherit}
-/* steps */
-.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:36px;counter-reset:s}
-.step{padding:0 20px 0 0;position:relative}
-.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
-  background:var(--soft);font:700 16px Unbounded,sans-serif;margin-bottom:14px;position:relative;z-index:1}
-.step::after{content:"";position:absolute;left:40px;right:0;top:20px;height:2px;background:var(--line)}
-.step:last-child::after{display:none}
-.step p{color:var(--muted);font-size:15px;margin-top:6px}
-.when{display:inline-block;font-size:13px;font-weight:600;color:var(--ok);margin-top:8px}
-@media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr);gap:22px}.step{padding:0 0 0 56px}
-  .step::before{position:absolute;left:0;top:0;margin:0}.step::after{left:19px;top:44px;bottom:-22px;right:auto;width:2px;height:auto}}
+:root{
+  --night:#0F1530; --dusk:#1B2350; --sodium:#FFB23F; --sodium-ink:#8A5300;
+  --frost:#EEF1F7; --paper:#FFFFFF; --ink:#0F1530; --slate:#59617D; --line:#D9DEEA;
+  --moon:#E7EAF4; --haze:#A3ABC6;
+  --wrap:1160px; --gut:clamp(20px,4vw,48px);
+  --r:18px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--frost);color:var(--ink);font:400 17px/1.55 "Geologica",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-feature-settings:"kern","liga";-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit}
+img,svg{display:block}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
+.read{font-family:"Tektur",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+:focus-visible{outline:3px solid var(--sodium);outline-offset:3px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;
+  font:600 16px/1 "Geologica",sans-serif;text-decoration:none;border:0;cursor:pointer;
+  transition:transform .15s ease,background-color .2s ease,color .2s ease}
+.btn:active{transform:scale(.97)}
+.btn-lamp{background:var(--sodium);color:var(--night)}
+.btn-lamp:hover{background:#FFC466}
+.btn-quiet{color:var(--moon);background:transparent;box-shadow:inset 0 0 0 1.5px rgba(231,234,244,.28)}
+.btn-quiet:hover{box-shadow:inset 0 0 0 1.5px rgba(231,234,244,.6)}
+.btn-ink{background:var(--night);color:var(--moon)}
+.btn-ink:hover{background:var(--dusk)}
+.tg{width:18px;height:18px;flex:none}
+
+/* ---------- night: header + hero ---------- */
+.night{position:relative;background:var(--night);color:var(--moon);overflow:hidden;isolation:isolate}
+.night::before{ /* the dawn: the sky over the horizon warms when the night is over */
+  content:"";position:absolute;left:0;right:0;bottom:0;height:75%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(70% 85% at 62% 108%,rgba(255,178,63,.55),rgba(255,150,96,.20) 45%,transparent 72%),
+    linear-gradient(to top,rgba(58,64,120,.55),transparent 70%);
+  opacity:0;transform:translateY(18%);transition:opacity 2.4s ease,transform 3s cubic-bezier(.2,.7,.2,1)}
+.night.dawn::before{opacity:1;transform:none}
+.stars{position:absolute;inset:0;z-index:-1;opacity:.55;transition:opacity 2.4s ease;
+  background-image:
+    radial-gradient(1.2px 1.2px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 27% 62%,#fff 50%,transparent 51%),
+    radial-gradient(1.4px 1.4px at 41% 9%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 58% 34%,#fff 50%,transparent 51%),
+    radial-gradient(1.2px 1.2px at 73% 14%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 86% 47%,#fff 50%,transparent 51%),
+    radial-gradient(1px 1px at 93% 8%,#fff 50%,transparent 51%),radial-gradient(1.3px 1.3px at 6% 74%,#fff 50%,transparent 51%),
+    radial-gradient(1px 1px at 49% 81%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 67% 70%,#fff 50%,transparent 51%)}
+.night.dawn .stars{opacity:.08}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:24px;height:76px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:18px;letter-spacing:-.01em;text-decoration:none}
+.brand svg{width:26px;height:30px}
+.menu{display:flex;gap:28px;font-size:15px}
+.menu a{text-decoration:none;color:var(--haze)}
+.menu a:hover{color:var(--moon)}
+.bar .btn{min-height:42px;padding:0 18px;font-size:15px}
+
+.hero{display:grid;grid-template-columns:1.12fr .88fr;gap:clamp(32px,5vw,72px);align-items:center;
+  padding:clamp(40px,7vh,88px) 0 clamp(72px,11vh,128px)}
+h1{margin:0;font-weight:700;font-size:clamp(44px,6.1vw,84px);line-height:.96;letter-spacing:-.045em;max-width:8.6em}
+h1 .later{display:block}
+.lede{margin:28px 0 0;max-width:30em;font-size:19px;line-height:1.5;color:#C9CEE0}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.fine{margin:20px 0 0;font-size:14.5px;color:var(--haze)}
+
+/* the guard's console */
+.watch{margin:0;padding:22px 22px 18px;border-radius:24px;background:rgba(255,255,255,.035);
+  box-shadow:inset 0 0 0 1px rgba(231,234,244,.09);backdrop-filter:blur(2px)}
+.watch-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:2px 4px 16px;
+  border-bottom:1px solid rgba(231,234,244,.08)}
+.clock{font-size:clamp(44px,5vw,58px);line-height:1;font-weight:600;color:var(--moon)}
+.duty{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--haze);padding-bottom:6px}
+.lamp{width:8px;height:8px;border-radius:50%;background:var(--sodium);box-shadow:0 0 0 0 rgba(255,178,63,.6);
+  animation:lamp 2.4s ease-out infinite}
+@keyframes lamp{0%{box-shadow:0 0 0 0 rgba(255,178,63,.55)}70%,100%{box-shadow:0 0 0 9px rgba(255,178,63,0)}}
+.log{list-style:none;margin:0;padding:10px 0 4px;min-height:316px}
+.log li{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:6px 4px;font-size:15px;line-height:1.4;color:#BFC5DA;
+  opacity:0;transform:translateY(6px);transition:opacity .45s ease,transform .45s ease}
+.log li.on{opacity:1;transform:none}
+.log time{font-size:14px;color:#7F88A8;padding-top:1px}
+.log .hit time{color:var(--sodium)}
+.log .hit span{color:var(--moon)}
+.log .hit b{font-weight:600;color:var(--sodium)}
+.watch-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px 0;
+  border-top:1px solid rgba(231,234,244,.08);font-size:14px;color:var(--haze)}
+.watch-foot span{white-space:nowrap}
+.watch-foot strong{font-size:22px;color:var(--moon);font-weight:600;margin-left:6px}
+.again{background:none;border:0;padding:6px 0;color:var(--haze);font:inherit;font-size:14px;cursor:pointer;
+  text-decoration:underline;text-underline-offset:3px;opacity:0;pointer-events:none;transition:opacity .4s}
+.night.dawn .again{opacity:1;pointer-events:auto}
+.again:hover{color:var(--moon)}
+.morning{margin:14px 0 0;display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:end;
+  opacity:0;transform:translateY(10px) scale(.98);transform-origin:left bottom;transition:opacity .6s ease .3s,transform .6s cubic-bezier(.2,.8,.2,1) .3s}
+.night.dawn .morning{opacity:1;transform:none}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--sodium);display:grid;place-items:center}
+.avatar svg{width:16px;height:19px}
+.bubble{background:var(--moon);color:var(--ink);border-radius:18px 18px 18px 6px;padding:11px 14px 9px;font-size:15px;line-height:1.45}
+.bubble small{display:block;font-size:12.5px;color:var(--slate);margin-bottom:2px;font-weight:600}
+.bubble .when{display:block;text-align:right;font-size:12px;color:var(--slate);margin-top:2px}
+
+/* ---------- day ---------- */
+section{padding:clamp(72px,10vw,128px) 0}
+section + section{padding-top:0}
+h2{margin:0;font-weight:650;font-size:clamp(32px,4.4vw,54px);line-height:1.02;letter-spacing:-.035em;max-width:16em}
+.intro{margin:18px 0 0;max-width:36em;font-size:19px;color:var(--slate)}
+h3{margin:0 0 8px;font-size:19px;line-height:1.25;font-weight:650;letter-spacing:-.01em}
+p{margin:0}
+
+/* threats */
+.threats{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,4vw,56px);margin-top:48px}
+.threats p{color:var(--slate)}
+.threat-mark{width:36px;height:3px;border-radius:2px;background:var(--sodium);margin-bottom:18px}
+
+/* steps: a real sequence, so a track */
+.steps{list-style:none;margin:52px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0;counter-reset:s;position:relative}
+.steps::before{content:"";position:absolute;left:0;right:0;top:19px;height:2px;background:var(--line)}
+.steps li{counter-increment:s;position:relative;padding:0 28px 0 0}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+  background:var(--paper);box-shadow:inset 0 0 0 2px var(--ink);font-weight:650;font-size:16px;position:relative;margin-bottom:22px}
+.steps li:last-child::before{background:var(--night);color:var(--sodium);box-shadow:none}
+.steps p{color:var(--slate);font-size:16px}
+.span{display:inline-block;margin-top:14px;font-size:14px;font-weight:600;color:var(--ink);background:var(--paper);
+  border-radius:999px;padding:5px 12px;box-shadow:inset 0 0 0 1px var(--line)}
+
+/* capabilities */
+.caps{margin-top:48px;background:var(--paper);border-radius:28px;display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden;
+  box-shadow:0 1px 0 var(--line)}
+.caps div{padding:clamp(24px,3vw,36px)}
+.caps div:nth-child(-n+3){border-bottom:1px solid var(--line)}
+.caps div:not(:nth-child(3n)){border-right:1px solid var(--line)}
+.caps p{color:var(--slate);font-size:16px}
+
 /* proof */
-.proof{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,60px);align-items:start;margin-top:32px}
-.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:var(--line);border:2px solid var(--line);border-radius:16px;overflow:hidden}
-.num{background:var(--bg);padding:20px}
-.num b{font-family:Unbounded,sans-serif;font-size:clamp(26px,3vw,34px);display:block;line-height:1.1}
-.num span{font-size:14px;color:var(--muted)}
-.sheet{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px 22px 18px;box-shadow:0 20px 40px rgba(10,40,30,.10);
-  transform:rotate(1deg)}
-.sheet small{color:var(--muted);font-size:12px}.sheet h3{margin:4px 0 12px;font-size:20px}
-.bars{display:flex;align-items:flex-end;gap:3px;height:84px;border-bottom:1px solid var(--line);margin:8px 0 14px}
-.bars i{flex:1;background:var(--ok);border-radius:2px 2px 0 0}
-.rows div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}
-.rows span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
-.tip{margin-top:12px;font-size:13.5px;background:var(--soft);border-radius:8px;padding:10px 12px}
-@media(max-width:860px){.proof{grid-template-columns:minmax(0,1fr)}}
+.proof{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,5vw,72px);align-items:start;margin-top:48px}
+.proof-text p{color:var(--slate)}
+.results{list-style:none;margin:28px 0 0;padding:0}
+.results li{display:grid;grid-template-columns:128px 1fr;gap:18px;align-items:baseline;padding:18px 0;border-top:1px solid var(--line)}
+.results li:last-child{border-bottom:1px solid var(--line)}
+.results .num{font-size:34px;line-height:1;font-weight:650;letter-spacing:-.02em;color:var(--ink)}
+.results span{font-size:16px;color:var(--slate)}
+.results span b{color:var(--ink);font-weight:600}
+
+.sheet{background:var(--paper);border-radius:6px;padding:clamp(24px,3.2vw,40px);box-shadow:0 30px 60px -30px rgba(15,21,48,.35),0 0 0 1px var(--line);
+  transform:rotate(-1.2deg);margin-top:8px}
+.sheet-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding-bottom:18px;border-bottom:2px solid var(--ink)}
+.sheet-head b{display:block;font-size:20px;letter-spacing:-.01em}
+.sheet-head span{font-size:14px;color:var(--slate)}
+.sheet-total{font-size:40px;line-height:1;font-weight:600}
+.sheet-total small{display:block;font:500 13px/1.3 "Geologica",sans-serif;color:var(--slate);text-align:right;margin-top:4px}
+.bars{list-style:none;margin:18px 0 0;padding:0}
+.bars li{display:grid;grid-template-columns:1fr 44px;gap:6px 12px;padding:9px 0;font-size:15px}
+.bars li .read{text-align:right;font-weight:600}
+.bars i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--frost);position:relative;overflow:hidden}
+.bars i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--sodium);border-radius:4px}
+.advice{margin-top:18px;padding:14px 16px;border-radius:12px;background:var(--frost);font-size:15px}
+.note{margin-top:22px;font-size:14px;color:var(--slate)}
+
+/* trust */
+.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,3.5vw,48px) clamp(24px,4vw,56px);margin-top:48px}
+.trust p{color:var(--slate);font-size:16px}
+.trust a{color:var(--ink);text-decoration-color:var(--sodium);text-decoration-thickness:2px;text-underline-offset:3px}
+
 /* prices */
-.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:36px}
-.plan{border:2px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:12px;background:var(--card)}
-.plan.main{border-color:var(--band);box-shadow:0 16px 34px rgba(15,74,59,.14)}
-.price{font-family:Unbounded,sans-serif;font-size:clamp(26px,3vw,32px);white-space:nowrap}
-.price small{font:500 15px "Golos Text",sans-serif;color:var(--muted)}
-.plan ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px}
-.plan li{padding-left:22px;position:relative}.plan li::before{content:"";position:absolute;left:2px;top:.62em;width:10px;height:6px;
-  border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:rotate(-45deg) translateY(-50%)}
-.plan .btn{margin-top:auto;justify-content:center}
-.once{margin-top:18px;color:var(--muted);font-size:15px}
-@media(max-width:860px){.prices{grid-template-columns:minmax(0,1fr)}}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px;align-items:stretch}
+.plan{background:var(--paper);border-radius:28px;padding:32px 28px 28px;display:flex;flex-direction:column;box-shadow:0 1px 0 var(--line)}
+.plan h3{font-size:18px;color:var(--slate);font-weight:600}
+.price{margin:10px 0 4px;font-size:46px;line-height:1;font-weight:650;letter-spacing:-.035em}
+.price small{font:500 15px/1 "Geologica",sans-serif;color:var(--slate);letter-spacing:0}
+.per{font-size:15px;color:var(--slate)}
+.plan ul{list-style:none;margin:24px 0 28px;padding:0;flex:1}
+.plan li{padding:9px 0 9px 26px;position:relative;font-size:16px;border-top:1px solid var(--line)}
+.plan li::before{content:"";position:absolute;left:2px;top:17px;width:12px;height:7px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}
+.plan .btn{justify-content:center}
+.plan.duty-plan{background:var(--night);color:var(--moon)}
+.plan.duty-plan h3,.plan.duty-plan .per,.plan.duty-plan .price small{color:var(--haze)}
+.plan.duty-plan li{border-top-color:rgba(231,234,244,.12)}
+.plan.duty-plan li::before{color:var(--sodium)}
+.plan-ribbon{align-self:flex-start;font-size:13px;font-weight:600;color:var(--night);background:var(--sodium);border-radius:999px;padding:4px 10px;margin-bottom:14px}
+.plan-ribbon.quiet{background:var(--frost);color:var(--ink)}
+.terms{margin-top:22px;font-size:15px;color:var(--slate);max-width:52em}
+
 /* faq */
-.faq{margin-top:28px;max-width:820px}
-details{border-bottom:1px solid var(--line);padding:4px 0}
-summary{cursor:pointer;list-style:none;font-weight:600;font-size:17px;padding:14px 32px 14px 0;position:relative;min-height:44px}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"+";position:absolute;right:4px;top:10px;font:600 22px "Golos Text";color:var(--muted)}
-details[open] summary::after{content:"–"}
-details p{color:var(--muted);padding:0 0 16px;max-width:42em}
-summary:focus-visible{outline:3px solid var(--enamel);outline-offset:2px;border-radius:4px}
-.final{text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:center}
-@media(max-width:760px){.final{grid-template-columns:minmax(0,1fr)}}
-footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:14px}
-footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+.faq{margin-top:40px;max-width:820px}
+.faq details{border-top:1px solid var(--line)}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:24px;align-items:center;padding:22px 0;
+  font-size:19px;font-weight:600;letter-spacing:-.01em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:14px;height:14px;
+  background:linear-gradient(currentColor,currentColor) center/14px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 14px no-repeat;
+  transition:transform .25s ease}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{padding:0 0 24px;color:var(--slate);max-width:44em}
+.faq details[open] p{animation:open .3s ease}
+@keyframes open{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* evening: the final call */
+.evening{background:var(--night);color:var(--moon);position:relative;overflow:hidden;isolation:isolate}
+.evening::before{content:"";position:absolute;inset:-30% -10% auto;height:80%;z-index:-1;
+  background:radial-gradient(50% 60% at 70% 0%,rgba(255,178,63,.16),transparent 70%)}
+.evening .wrap{padding-top:clamp(72px,10vw,120px);padding-bottom:clamp(56px,8vw,96px)}
+.evening h2{max-width:14em}
+.evening .intro{color:#C9CEE0}
+.check{display:flex;gap:10px;margin-top:34px;max-width:620px}
+.check input{flex:1;min-width:0;height:56px;border-radius:999px;border:0;padding:0 24px;font:400 17px "Geologica",sans-serif;
+  background:rgba(255,255,255,.08);color:var(--moon);box-shadow:inset 0 0 0 1.5px rgba(231,234,244,.18)}
+.check input::placeholder{color:#8F97B5}
+.check input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--sodium)}
+.check .btn{min-height:56px}
+.check-done{margin-top:14px;min-height:24px;font-size:15px;color:var(--sodium)}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-top:clamp(64px,8vw,96px);padding-top:24px;
+  border-top:1px solid rgba(231,234,244,.1);font-size:14px;color:var(--haze)}
+footer nav{display:flex;flex-wrap:wrap;gap:22px}
+footer a{text-decoration:none}
+footer a:hover{color:var(--moon)}
+
+/* ---------- smaller screens ---------- */
+@media (max-width:980px){
+  .menu{display:none}
+  .hero{grid-template-columns:1fr}
+  .threats,.trust{grid-template-columns:1fr 1fr}
+  .caps{grid-template-columns:1fr 1fr}
+  .caps div{border:0!important;border-bottom:1px solid var(--line)!important}
+  .caps div:nth-child(odd){border-right:1px solid var(--line)!important}
+  .caps div:nth-last-child(-n+2){border-bottom:0!important}
+  .proof{grid-template-columns:1fr}
+  .plans{grid-template-columns:1fr;max-width:520px}
+  .steps{grid-template-columns:1fr 1fr;row-gap:40px}
+  .steps::before{display:none}
+}
+@media (max-width:620px){
+  body{font-size:16.5px}
+  .bar .btn{display:none}
+  .lede{font-size:17.5px}
+  .actions .btn{flex:1 1 100%;justify-content:center}
+  .threats,.trust,.caps{grid-template-columns:1fr}
+  .caps div{border-right:0!important;border-bottom:1px solid var(--line)!important}
+  .caps div:last-child{border-bottom:0!important}
+  .steps{grid-template-columns:1fr;row-gap:0}
+  .steps li{display:grid;grid-template-columns:40px 1fr;column-gap:18px;padding:0 0 30px}
+  .steps li::before{margin:0;grid-row:1/4}
+  .steps li::after{content:"";position:absolute;left:19px;top:44px;bottom:4px;width:2px;background:var(--line)}
+  .steps li:last-child::after{display:none}
+  .span{justify-self:start}
+  .log{min-height:0}
+  .log li{grid-template-columns:46px 1fr;font-size:14.5px}
+  .results li{grid-template-columns:96px 1fr}
+  .results .num{font-size:28px}
+  .check{flex-direction:column}
+  .check input{flex:none;width:100%}
+  .sheet{transform:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  html{scroll-behavior:auto}
+}
 </style>
 </head>
 <body>
-<nav><div class="wrap">
-  <a class="brand" href="#top" aria-label="Aegis Щит">
-    <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M13 1 25 5v9c0 8-5.5 13-12 15C6.5 27 1 22 1 14V5Z" fill="#0f4a3b"/><path d="m7.5 15 4 4 7-8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    Aegis Щит</a>
-  <div class="links"><a href="#how">Как подключаем</a><a href="#more">Возможности</a><a href="#proof">Проверено</a><a href="#trust">Доверие</a><a href="#prices">Цены</a><a href="#faq">Вопросы</a></div>
-  <a class="btn primary js-contact" href="#">Проверить сайт</a>
-</div></nav>
 
-<main id="top">
-<section class="wrap hero">
-  <div>
-    <h1>Ваш сайт под охраной. Даже ночью.</h1>
-    <p class="lead">Защита сайта от взлома за 9&nbsp;900&nbsp;₸ в месяц. Подключаем за 15 минут сменой одной записи DNS — код сайта не трогаем. Тревоги приходят в Telegram, отчёт — каждый месяц.</p>
-    <div class="cta">
-      <a class="btn primary js-contact" href="#">Бесплатная проверка сайта</a>
-      <a class="btn ghost" href="#how">Как это работает</a>
-    </div>
-    <p class="fine">Первая неделя бесплатно. WordPress, 1С-Битрикс, OpenCart и самописные сайты.</p>
-  </div>
-  <div class="stage" aria-label="Пример: тревоги защиты в Telegram">
-    <svg class="plate" viewBox="0 0&nbsp;300&nbsp;190" role="img" aria-label="Табличка: объект под охраной">
-      <defs><linearGradient id="en" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a63bd"/><stop offset="1" stop-color="#123a7c"/></linearGradient></defs>
-      <rect x="4" y="4" width="292" height="182" rx="16" fill="#e8eef7"/>
-      <rect x="12" y="12" width="276" height="166" rx="11" fill="url(#en)"/>
-      <rect x="20" y="20" width="260" height="150" rx="7" fill="none" stroke="#e8eef7" stroke-width="2.5"/>
-      <circle cx="30" cy="30" r="4" fill="#c9d5e8"/><circle cx="270" cy="30" r="4" fill="#c9d5e8"/><circle cx="30" cy="160" r="4" fill="#c9d5e8"/><circle cx="270" cy="160" r="4" fill="#c9d5e8"/>
-      <text x="150" y="74" text-anchor="middle" fill="#fff" font-family="Unbounded,sans-serif" font-weight="700" font-size="25" letter-spacing="1">ОБЪЕКТ</text>
-      <text x="150" y="108" text-anchor="middle" fill="#fff" font-family="Unbounded,sans-serif" font-weight="700" font-size="25" letter-spacing="1">ПОД ОХРАНОЙ</text>
-      <line x1="58" y1="124" x2="242" y2="124" stroke="#9fb7e0" stroke-width="1.5"/>
-      <text x="150" y="148" text-anchor="middle" fill="#dbe6f7" font-family="Golos Text,sans-serif" font-weight="600" font-size="15">Aegis Щит · 24/7</text>
-      <path d="M0 186h300" stroke="rgba(0,0,0,.08)"/>
-    </svg>
-    <div class="phone">
-      <div class="screen">
-        <div class="chat-head"><div class="ava"><svg width="16" height="18" viewBox="0 0 26 30" aria-hidden="true"><path d="M13 1 25 5v9c0 8-5.5 13-12 15C6.5 27 1 22 1 14V5Z" fill="#fff"/></svg></div>
-          <div><b>Aegis Щит</b><span>бот защиты</span></div></div>
-        <div class="msgs">
-          <div class="msg"><b>romashka.kz</b>: <span class="stop">подбор пароля остановлен</span><br>С адреса 45.9.20.17 — больше попыток входа, чем разрешено. Вход для этого адреса закрыт, остальной сайт работает.<span class="t">03:12</span></div>
-          <div class="msg"><b>romashka.kz</b>: <span class="stop">атака заблокирована</span><br>Попытка SQL-инъекции<br>Адрес: <code>/catalog?id=7'…</code><span class="t">09:41</span></div>
-          <div class="msg me">/report<span class="t">10:05</span></div>
-          <div class="msg"><div class="doc"><i>PDF</i><div><b>aegis-romashka.kz-2026-11.pdf</b><br>Отчёт о защите за ноябрь</div></div><span class="t">10:05</span></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="band dark">
+<header class="night" id="top">
+  <div class="stars" aria-hidden="true"></div>
   <div class="wrap">
-    <h2>Что происходит с вашим сайтом, пока вы не смотрите</h2>
-    <p class="lead" style="margin-top:14px">Взламывают не «интересные» сайты, а все подряд: боты обходят интернет круглосуточно и пробуют одно и то же на каждом сайте.</p>
-    <div class="facts">
-      <div class="fact"><b>Подбор паролей</b><p>Боты без остановки перебирают пароли к админке WordPress и Битрикса. Одного простого пароля достаточно.</p></div>
-      <div class="fact"><b>Старые дыры</b><p>Через уязвимость CVE-2022-27228 в модуле опросов Битрикса в 2023 году массово взламывали сайты. Не обновлялись — значит, дверь открыта.</p></div>
-      <div class="fact"><b>Сканеры</b><p>SQL-инъекции, внедрение скриптов, поиск резервных копий и веб-шеллов — фоновый шум, который однажды находит слабое место.</p></div>
+    <div class="bar">
+      <a class="brand" href="#top" aria-label="Aegis Щит, наверх">
+        <svg viewBox="0 0 26 30" aria-hidden="true"><path d="M13 1.5 24 5.6v8.6c0 7-4.6 12.2-11 14.3C6.6 26.4 2 21.2 2 14.2V5.6L13 1.5Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="13" cy="13.5" r="3.4" fill="#FFB23F"/></svg>
+        Aegis Щит
+      </a>
+      <nav class="menu" aria-label="Разделы">
+        <a href="#how">Как подключаем</a><a href="#proof">Проверено</a><a href="#prices">Цены</a><a href="#faq">Вопросы</a>
+      </nav>
+      <a class="btn btn-lamp js-contact" href="https://t.me/makakke4">Проверить сайт</a>
+    </div>
+
+    <div class="hero">
+      <div>
+        <h1>Ваш сайт под охраной.<span class="later">Даже ночью.</span></h1>
+        <p class="lede">Защита от взлома за 9 900 ₸ в месяц. Подключаем за 15 минут: меняем одну запись DNS, код сайта не трогаем. Тревоги приходят в Telegram, отчёт — раз в месяц.</p>
+        <div class="actions">
+          <a class="btn btn-lamp js-contact" href="https://t.me/makakke4">Бесплатно проверить сайт</a>
+          <a class="btn btn-quiet" href="#how">Как это работает</a>
+        </div>
+        <p class="fine">Первая неделя бесплатно. WordPress, 1С-Битрикс, OpenCart и самописные сайты.</p>
+      </div>
+
+      <figure class="watch" aria-label="Пример: одна ночь сайта под охраной">
+        <div class="watch-top">
+          <div class="clock read" aria-hidden="true">23:47</div>
+          <div class="duty"><i class="lamp" aria-hidden="true"></i>Охрана включена</div>
+        </div>
+        <ol class="log">
+          <li data-t="0"><time class="read">23:47</time><span>Смена началась. Сайт romashka.kz работает.</span></li>
+          <li data-t="44"><time class="read">00:31</time><span>Покупатель оформил заказ. Пропущен.</span></li>
+          <li data-t="131" class="hit" data-n="40"><time class="read">01:58</time><span>Подбор пароля к админке с одного адреса. <b>Вход для него закрыт</b>, сайт открыт.</span></li>
+          <li data-t="173" class="hit" data-n="26"><time class="read">02:40</time><span>Сканер ищет резервные копии и пароль от базы. <b>Отбит.</b></span></li>
+          <li data-t="205" class="hit" data-n="31"><time class="read">03:12</time><span>SQL-инъекция в каталоге. <b>Отбита</b>, программисту ушла записка.</span></li>
+          <li data-t="258" class="hit" data-n="18"><time class="read">04:05</time><span>Тот же адрес полез на другой сайт под защитой. <b>Закрыт на всех сразу.</b></span></li>
+          <li data-t="343"><time class="read">05:30</time><span>Проверка главной: чужих скриптов и надписи «взломан» нет.</span></li>
+          <li data-t="425"><time class="read">06:52</time><span>Покупательница открыла каталог. Пропущена.</span></li>
+        </ol>
+        <div class="watch-foot">
+          <span>Отбито за ночь<strong class="read js-count">0</strong></span>
+          <button class="again" type="button">Ещё раз</button>
+        </div>
+        <div class="morning" aria-live="polite">
+          <div class="avatar" aria-hidden="true"><svg viewBox="0 0 26 30"><path d="M13 1.5 24 5.6v8.6c0 7-4.6 12.2-11 14.3C6.6 26.4 2 21.2 2 14.2V5.6L13 1.5Z" fill="none" stroke="#0F1530" stroke-width="3" stroke-linejoin="round"/></svg></div>
+          <p class="bubble"><small>Aegis Щит</small>Доброе утро! За ночь отбито 214 атак, сайт работал без перерыва. Подробности — в отчёте за ноябрь.<span class="when read">07:00</span></p>
+        </div>
+      </figure>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="risk">
+  <div class="wrap">
+    <h2>Что происходит с сайтом, пока вы спите</h2>
+    <p class="intro">Взламывают не «интересные» сайты, а все подряд. Боты обходят интернет круглосуточно и пробуют одно и то же на каждом.</p>
+    <div class="threats">
+      <div><div class="threat-mark"></div><h3>Подбор паролей</h3><p>Боты без остановки перебирают пароли к админке WordPress и Битрикса. Хватит одного простого пароля.</p></div>
+      <div><div class="threat-mark"></div><h3>Старые дыры</h3><p>Через уязвимость в модуле опросов Битрикса (CVE-2022-27228) в 2023 году массово ломали сайты. Не обновлялись — дверь открыта.</p></div>
+      <div><div class="threat-mark"></div><h3>Сканеры</h3><p>SQL-инъекции, чужие скрипты, поиск резервных копий. Фоновый шум, который однажды находит слабое место.</p></div>
     </div>
   </div>
 </section>
 
-<section class="band" id="how">
+<section id="how">
   <div class="wrap">
     <h2>Подключение без программиста</h2>
-    <p class="lead" style="margin-top:14px">Хостинг и код сайта остаются как есть. Меняется одна запись DNS — дальше весь трафик проходит через защиту.</p>
-    <div class="steps">
-      <div class="step"><h3>Проверка</h3><p>Смотрим сайт снаружи — так, как его видит любой посетитель — и присылаем короткий отчёт: что видно и что исправить.</p><span class="when">бесплатно</span></div>
-      <div class="step"><h3>Смена DNS</h3><p>Вы или ваш хостинг меняете A-запись домена. HTTPS-сертификат выпускаем сами.</p><span class="when">15 минут</span></div>
-      <div class="step"><h3>Неделя обучения</h3><p>Защита только наблюдает и записывает атаки, ничего не блокируя. Так магазин точно не сломается в первый день.</p><span class="when">7 дней бесплатно</span></div>
-      <div class="step"><h3>Охрана</h3><p>Атаки останавливаются до сайта. Тревоги в Telegram, отчёт в начале каждого месяца.</p><span class="when">каждый день</span></div>
-    </div>
+    <p class="intro">Хостинг и код сайта остаются как есть. Меняется одна запись DNS, и весь трафик идёт через охрану.</p>
+    <ol class="steps">
+      <li><h3>Проверка</h3><p>Смотрим сайт снаружи, как любой посетитель, и присылаем короткий отчёт: что видно и что исправить.</p><span class="span">Бесплатно</span></li>
+      <li><h3>Смена DNS</h3><p>Вы или ваш хостинг меняете A-запись домена. HTTPS-сертификат выпускаем сами.</p><span class="span">15 минут</span></li>
+      <li><h3>Неделя наблюдения</h3><p>Охрана только записывает атаки и ничего не блокирует. Так магазин точно не сломается в первый день.</p><span class="span">7 дней бесплатно</span></li>
+      <li><h3>Охрана</h3><p>Атаки останавливаются до сайта. Тревоги в Telegram, отчёт в начале каждого месяца.</p><span class="span">Каждый день</span></li>
+    </ol>
   </div>
 </section>
 
-<section class="band" id="more">
+<section id="more">
   <div class="wrap">
     <h2>Больше, чем фильтр запросов</h2>
-    <p class="lead" style="margin-top:14px">Обычный WAF смотрит только на входящие запросы. Щит смотрит и на то, что отвечает ваш сайт, и на сам сайт.</p>
-    <div class="facts">
-      <div class="fact"><b>Находит дыры сам</b><p>Если запрос с кавычкой вызвал ошибку базы данных — уязвимость настоящая. Щит сразу закрывает это поле и пишет, что передать программисту.</p></div>
-      <div class="fact"><b>Замок на сервер</b><p>Маленький модуль для WordPress и Битрикса: сайт отвечает только через защиту. Старый IP сервера больше не лазейка.</p></div>
-      <div class="fact"><b>Сторож главной</b><p>Каждые 5 минут: сайт работает, на странице нет чужих скриптов для кражи карт, SEO-спама и надписи «взломан».</p></div>
-      <div class="fact"><b>Режим осады</b><p>Сайт заваливают боты? Люди проходят проверку браузера за 1–4 секунды, боты — нет. Без капчи, платежи и обмен с 1С идут как обычно.</p></div>
-      <div class="fact"><b>Общий иммунитет</b><p>Злоумышленник, пойманный на одном сайте, сразу закрыт на всех сайтах под защитой.</p></div>
-      <div class="fact"><b>Не подведёт при аварии</b><p>Если наш сервер упадёт, ваш сайт продолжит работать: отдельный сторож переключит трафик напрямую.</p></div>
+    <p class="intro">Обычный WAF смотрит только на входящие запросы. Щит смотрит ещё и на то, что отвечает ваш сайт, и на сам сайт.</p>
+    <div class="caps">
+      <div><h3>Находит дыры сам</h3><p>Запрос с кавычкой вызвал ошибку базы — значит, уязвимость настоящая. Щит закрывает это поле и пишет, что передать программисту.</p></div>
+      <div><h3>Замок на сервер</h3><p>Маленький модуль для WordPress и Битрикса: сайт отвечает только через охрану. Старый IP сервера больше не лазейка.</p></div>
+      <div><h3>Сторож главной</h3><p>Каждые 5 минут: сайт работает, на странице нет чужих скриптов для кражи карт, SEO-спама и надписи «взломан».</p></div>
+      <div><h3>Режим осады</h3><p>Сайт заваливают боты? Люди проходят проверку браузера за 1–4 секунды, боты — нет. Без капчи, оплата и обмен с 1С идут как обычно.</p></div>
+      <div><h3>Общий иммунитет</h3><p>Адрес, пойманный на одном сайте, сразу закрыт на всех сайтах под охраной.</p></div>
+      <div><h3>Не подведёт при аварии</h3><p>Если наш сервер упадёт, отдельный сторож переключит трафик прямо на ваш сайт. Он продолжит работать.</p></div>
     </div>
   </div>
 </section>
 
-<section class="band" id="proof" style="background:var(--soft)">
+<section id="proof">
   <div class="wrap">
-    <h2>Проверено на настоящих сайтах, а не на словах</h2>
-    <p class="lead" style="margin-top:14px">Мы поставили защиту перед настоящим WordPress и интернет-магазином на 1С-Битрикс и прогнали через неё в браузере обычный рабочий день: заказы с адресом в Шымкенте, публикации с кнопкой Kaspi и картой, счётчик Метрики, загрузку фото, работу менеджера в админке. Потом атаковали.</p>
+    <h2>Проверено на настоящих сайтах</h2>
     <div class="proof">
-      <div class="nums">
-        <div class="num"><b>0</b><span>ложных блокировок: WordPress — 21 из 21 сценария, Битрикс — 17 из 17</span></div>
-        <div class="num"><b>100%</b><span>попыток внедрить скрипт и выполнить команду остановлено</span></div>
-        <div class="num"><b>10</b><span>попыток пароля — и вход для этого адреса закрыт, сайт открыт</span></div>
-        <div class="num"><b>+2,5 мс</b><span>к загрузке страницы — посетитель не заметит</span></div>
+      <div class="proof-text">
+        <p>Мы поставили Щит перед настоящим WordPress и интернет-магазином на 1С-Битрикс и прогнали в браузере обычный рабочий день: заказы с адресом в Шымкенте, публикации с кнопкой Kaspi и картой, счётчик Метрики, загрузку фото, работу менеджера в админке. Потом атаковали.</p>
+        <ul class="results">
+          <li><span class="num">0</span><span><b>ложных блокировок</b>: WordPress — 21 сценарий из 21, Битрикс — 17 из 17</span></li>
+          <li><span class="num">100%</span><span><b>попыток внедрить скрипт</b> и выполнить команду остановлено</span></li>
+          <li><span class="num">10</span><span><b>попыток пароля</b> — и вход для этого адреса закрыт, сайт открыт</span></li>
+          <li><span class="num">+2,5 мс</span><span><b>к загрузке страницы</b> — посетитель не заметит</span></li>
+        </ul>
       </div>
-      <div class="sheet" aria-label="Пример страницы ежемесячного отчёта">
-        <small>Aegis Щит · отчёт о защите сайта</small>
-        <h3>romashka.kz · ноябрь</h3>
-        <div class="bars" aria-hidden="true">
-          <i style="height:42%"></i><i style="height:14%"></i><i style="height:44%"></i><i style="height:46%"></i><i style="height:9%"></i><i style="height:6%"></i><i style="height:22%"></i><i style="height:20%"></i><i style="height:52%"></i><i style="height:40%"></i><i style="height:36%"></i><i style="height:46%"></i><i style="height:20%"></i><i style="height:62%"></i><i style="height:30%"></i><i style="height:48%"></i><i style="height:16%"></i><i style="height:8%"></i><i style="height:55%"></i><i style="height:58%"></i><i style="height:36%"></i><i style="height:52%"></i><i style="height:50%"></i>
+      <div>
+        <div class="sheet" role="img" aria-label="Пример ежемесячного отчёта: 517 атак за ноябрь, больше всего SQL-инъекций">
+          <div class="sheet-head">
+            <div><b>Отчёт о защите</b><span>romashka.kz, ноябрь</span></div>
+            <div class="sheet-total read">517<small>атак отбито</small></div>
+          </div>
+          <ul class="bars">
+            <li><span>SQL-инъекции</span><span class="read">210</span><i style="--w:100%"></i></li>
+            <li><span>Внедрение скриптов (XSS)</span><span class="read">160</span><i style="--w:76%"></i></li>
+            <li><span>Поиск уязвимостей</span><span class="read">140</span><i style="--w:67%"></i></li>
+            <li><span>Подбор пароля</span><span class="read">7</span><i style="--w:4%"></i></li>
+          </ul>
+          <p class="advice"><b>Что сделать:</b> боты перебирали имена пользователей. Сделайте так, чтобы логин для входа не совпадал с именем автора на сайте.</p>
         </div>
-        <div class="rows">
-          <div><span>Попытка SQL-инъекции</span><span>210</span></div>
-          <div><span>Попытка внедрить скрипт (XSS)</span><span>160</span></div>
-          <div><span>Сканирование уязвимостей</span><span>140</span></div>
-          <div><span>Подбор пароля</span><span>7</span></div>
-        </div>
-        <p class="tip">Что сделать: боты перебирали имена пользователей. Сделайте так, чтобы логин для входа не совпадал с именем автора на сайте.</p>
+        <p class="note">Пример отчёта с условными цифрами. Цифры проверки — из нашей лаборатории, методика и код открыты на GitHub.</p>
       </div>
     </div>
-    <p class="fine" style="margin-top:22px">Пример отчёта с условными цифрами. Цифры проверки — из нашей лаборатории; методика и код открыты на GitHub.</p>
   </div>
 </section>
 
-<section class="band" id="trust">
+<section id="trust">
   <div class="wrap">
     <h2>Не верьте на слово — проверьте</h2>
-    <p class="lead" style="margin-top:14px">У молодого проекта нет громких логотипов клиентов. Поэтому всё, что мы говорим о защите, можно перепроверить самому.</p>
-    <div class="facts">
-      <div class="fact"><b>Сравнили с эталоном</b><p>OWASP Core Rule Set — правила, на которых работают ModSecurity и облачные WAF. Мы прогнали одни и те же запросы через оба и опубликовали таблицу: где Щит лучше и где хуже.</p></div>
-      <div class="fact"><b>Открытый код</b><p>Каждая строка — на GitHub. Каждое изменение проходит все тесты на Linux, Windows и macOS, включая тест на каждую найденную когда-либо дыру.</p></div>
-      <div class="fact"><b>Цифры повторяются</b><p>Каждая цифра на этой странице — с командой, которой её можно пересчитать: публичный датасет CSIC 2010, списки атак SecLists, настоящие WordPress и Битрикс.</p></div>
-      <div class="fact"><b>Честно о пределах</b><p>Мощную DDoS-атаку один сервер не выдержит — поэтому перед защитой ставим бесплатный Cloudflare. Что ещё Щит не закрывает, написано заранее.</p></div>
-      <div class="fact"><b>Нашли дыру — скажите</b><p>Ответим на сообщение об уязвимости за 48 часов, исправление — с тестом, благодарность — в списке изменений. <a href="https://github.com/facei7505-droid/Aegis/blob/main/SECURITY.md">Правила</a>.</p></div>
-      <div class="fact"><b>Первая неделя бесплатно</b><p>Крупных клиентов и внешнего аудита у нас пока нет. Лучшая проверка — неделя наблюдения на вашем собственном сайте и отчёт по ней.</p></div>
+    <p class="intro">У молодого проекта нет громких логотипов клиентов. Поэтому всё, что мы говорим о защите, можно перепроверить самому.</p>
+    <div class="trust">
+      <div><h3>Сравнили с эталоном</h3><p>OWASP Core Rule Set — правила ModSecurity и облачных WAF. Мы прогнали через оба одни и те же 123 000 запросов и <a href="https://github.com/facei7505-droid/Aegis/blob/main/REAL_WORLD.md">опубликовали таблицу</a>: где Щит лучше и где хуже.</p></div>
+      <div><h3>Открытый код</h3><p>Каждая строка — <a href="https://github.com/facei7505-droid/Aegis">на GitHub</a>. Каждое изменение проходит все тесты на Linux, Windows и macOS, включая тест на каждую найденную когда-либо дыру.</p></div>
+      <div><h3>Цифры повторяются</h3><p>Каждую цифру на этой странице можно пересчитать: публичный датасет CSIC 2010, списки атак SecLists, настоящие WordPress и Битрикс.</p></div>
+      <div><h3>Честно о пределах</h3><p>Мощную DDoS-атаку один сервер не выдержит, поэтому перед защитой ставим бесплатный Cloudflare. Что ещё Щит не закрывает, <a href="https://github.com/facei7505-droid/Aegis/blob/main/SECURITY.md">написано заранее</a>.</p></div>
+      <div><h3>Нашли дыру — скажите</h3><p>Ответим на сообщение об уязвимости за 48 часов. Исправление — с тестом, благодарность — в списке изменений.</p></div>
+      <div><h3>Первая неделя бесплатно</h3><p>Крупных клиентов и внешнего аудита у нас пока нет. Лучшая проверка — неделя наблюдения на вашем собственном сайте.</p></div>
     </div>
   </div>
 </section>
 
-<section class="band" id="prices">
+<section id="prices">
   <div class="wrap">
     <h2>Цены</h2>
-    <p class="lead" style="margin-top:14px">Корпоративный WAF в Казахстане стоит от 180&nbsp;000&nbsp;₸ в месяц. Нам столько не нужно — и вам тоже.</p>
-    <div class="prices">
-      <div class="plan"><h3>Старт</h3><div class="price">9&nbsp;900&nbsp;₸ <small>/ мес за сайт</small></div>
+    <p class="intro">Корпоративный WAF в Казахстане стоит от 180 000 ₸ в месяц. Малому бизнесу столько платить не нужно.</p>
+    <div class="plans">
+      <div class="plan">
+        <span class="plan-ribbon quiet">Для сайта-визитки с формой</span>
+        <h3>Старт</h3>
+        <p class="price">9 900 <small>₸ в месяц</small></p>
+        <p class="per">за один сайт</p>
         <ul><li>Защита от взлома и подбора паролей</li><li>Закрытые известные уязвимости CMS</li><li>Тревоги в Telegram</li><li>Отчёт каждый месяц</li></ul>
-        <a class="btn ghost js-contact" href="#">Начать с недели бесплатно</a></div>
-      <div class="plan main"><h3>Бизнес</h3><div class="price">19&nbsp;900&nbsp;₸ <small>/ мес за сайт</small></div>
-        <ul><li>Всё из «Старт»</li><li>Реакция в течение часа в рабочее время</li><li>Проверка защищённости раз в квартал</li><li>Для интернет-магазинов и сайтов с заявками</li></ul>
-        <a class="btn primary js-contact" href="#">Подключить</a></div>
-      <div class="plan"><h3>Студия</h3><div class="price">79&nbsp;000&nbsp;₸ <small>/ мес за 10 сайтов</small></div>
-        <ul><li>Для веб-студий и фрилансеров</li><li>Перепродавайте клиентам со своей наценкой</li><li>Каждый следующий сайт — 7&nbsp;000&nbsp;₸</li><li>Первый месяц на 3 сайтах бесплатно</li></ul>
-        <a class="btn ghost js-contact" href="#">Обсудить</a></div>
+        <a class="btn btn-ink js-contact" href="https://t.me/makakke4">Начать с бесплатной недели</a>
+      </div>
+      <div class="plan duty-plan">
+        <span class="plan-ribbon">Для магазинов и сайтов с заявками</span>
+        <h3>Бизнес</h3>
+        <p class="price">19 900 <small>₸ в месяц</small></p>
+        <p class="per">за один сайт</p>
+        <ul><li>Всё, что в «Старте»</li><li>Ответ в Telegram в тот же рабочий день</li><li>Проверка защищённости раз в квартал</li></ul>
+        <a class="btn btn-lamp js-contact" href="https://t.me/makakke4">Подключить</a>
+      </div>
+      <div class="plan">
+        <span class="plan-ribbon quiet">Для веб-студий и фрилансеров</span>
+        <h3>Студия</h3>
+        <p class="price">79 000 <small>₸ в месяц</small></p>
+        <p class="per">за 10 сайтов, каждый следующий — 7 000 ₸</p>
+        <ul><li>Перепродавайте клиентам со своей наценкой</li><li>Первый месяц на 3 сайтах бесплатно</li></ul>
+        <a class="btn btn-ink js-contact" href="https://t.me/makakke4">Обсудить</a>
+      </div>
     </div>
-    <p class="once">Оплата через Kaspi. Разовая проверка и подключение — от 30&nbsp;000&nbsp;₸, бесплатно при оплате за год.</p>
+    <p class="terms">Оплата помесячно, отказаться можно в любой момент. Разовая проверка и подключение — от 30 000 ₸, бесплатно при оплате за год.</p>
   </div>
 </section>
 
-<section class="band" id="faq" style="padding-top:0">
+<section id="faq">
   <div class="wrap">
     <h2>Вопросы</h2>
     <div class="faq">
-      <details><summary>А если защита сломает мой сайт?</summary><p>Первую неделю защита только наблюдает. Потом в Telegram есть команда /pause — блокировки выключаются за секунду, атаки продолжают записываться. На настоящем WordPress мы проверили: обычная работа админа и покупателей прошла без единой ложной блокировки.</p></details>
-      <details><summary>Вы будете видеть данные моих клиентов?</summary><p>Сервер защиты находится в Казахстане. Сохраняются только сведения об атаках, причём пароли, номера карт, телефоны и почта маскируются ещё до записи. Через 90 дней всё удаляется. Это прописано в договоре.</p></details>
-      <details><summary>Что будет, если ваш сервер упадёт?</summary><p>Мы ставим короткое время жизни DNS-записи: если что-то случится, трафик за 5 минут возвращается напрямую на ваш сайт.</p></details>
-      <details><summary>А от DDoS-атаки защитит?</summary><p>От большого потока один сервер не спасёт — он забивается раньше, чем любая программа увидит запрос. Поэтому перед Щитом мы ставим бесплатный Cloudflare: он принимает удар, раздаёт картинки и стили из своей сети и пропускает дальше только похожее на людей. Щит за ним отбивает перебор паролей, ботов на страницах и взломы и по-прежнему видит настоящий адрес посетителя.</p></details>
-      <details><summary>Нужен доступ к хостингу или коду?</summary><p>Нет. Только смена A-записи домена. Для сайтов на своём сервере дополнительно советуем закрыть прямой доступ к нему — подскажем как.</p></details>
+      <details><summary>А если защита сломает мой сайт?</summary><p>Первую неделю защита только наблюдает. Потом в Telegram есть команда /pause: блокировки выключаются за секунду, атаки продолжают записываться. На настоящих WordPress и Битриксе обычная работа админа и покупателей прошла без единой ложной блокировки.</p></details>
+      <details><summary>Вы будете видеть данные моих клиентов?</summary><p>Сохраняются только сведения об атаках. Пароли, номера карт, телефоны и почта маскируются ещё до записи, через 90 дней всё удаляется. Сервер защиты — в Казахстане, условия хранения фиксируем в договоре.</p></details>
+      <details><summary>Что будет, если ваш сервер упадёт?</summary><p>Мы ставим короткое время жизни DNS-записи и держим отдельного сторожа: если что-то случится, трафик за 5 минут вернётся прямо на ваш сайт.</p></details>
+      <details><summary>А от DDoS-атаки защитит?</summary><p>От большого потока один сервер не спасёт: он забивается раньше, чем любая программа увидит запрос. Поэтому перед Щитом мы ставим бесплатный Cloudflare. Он принимает удар и раздаёт картинки из своей сети, а Щит за ним отбивает перебор паролей, ботов и взломы и по-прежнему видит настоящий адрес посетителя.</p></details>
+      <details><summary>Нужен доступ к хостингу или коду?</summary><p>Нет, только смена A-записи домена. Для сайтов на своём сервере дополнительно советуем закрыть прямой доступ к нему — подскажем как.</p></details>
       <details><summary>У меня Tilda. Мне это нужно?</summary><p>Скорее нет: сервером и обновлениями Tilda занимается сама платформа. Включите двухфакторный вход в аккаунт — это главное.</p></details>
-      <details><summary>Чем это лучше бесплатного плагина?</summary><p>Плагин работает внутри сайта: если сайт уже взломан или плагин устарел, он не поможет. Защита стоит перед сайтом, закрывает известные дыры, даже если CMS давно не обновлялась, а вы получаете тревоги и понятный отчёт — без настройки.</p></details>
+      <details><summary>Чем это лучше бесплатного плагина?</summary><p>Плагин работает внутри сайта: если сайт уже взломан или плагин устарел, он не поможет. Щит стоит перед сайтом и закрывает известные дыры, даже если CMS давно не обновлялась. А вы получаете тревоги и понятный отчёт без всякой настройки.</p></details>
     </div>
-  </div>
-</section>
-
-<section class="band dark">
-  <div class="wrap final">
-    <div><h2>Узнайте, что видно о вашем сайте снаружи</h2>
-      <p class="lead" style="margin-top:14px">Пришлите адрес сайта — бесплатно пришлём короткий отчёт: что видно любому посетителю и что исправить в первую очередь.</p></div>
-    <a class="btn js-contact" style="background:#fff;color:#0f4a3b" href="#">Написать в Telegram</a>
   </div>
 </section>
 </main>
 
-<footer><div class="wrap">
-  <span>Aegis Щит — защита сайтов для малого бизнеса Казахстана</span>
-  <span><a href="https://github.com/facei7505-droid/Aegis">Открытый код на GitHub</a></span>
-</div></footer>
+<div class="evening">
+  <div class="wrap">
+    <h2>Узнайте, что видно о вашем сайте снаружи</h2>
+    <p class="intro">Напишите адрес сайта — бесплатно пришлём короткий отчёт: что видно любому посетителю и что исправить в первую очередь.</p>
+    <form class="check" action="https://t.me/makakke4" target="_blank">
+      <label class="sr" for="site">Адрес сайта</label>
+      <input id="site" name="site" type="text" inputmode="url" autocomplete="url" placeholder="romashka.kz" required>
+      <button class="btn btn-lamp" type="submit"><svg class="tg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.4 3.6 2.9 10.8c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.1.9.8.9.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.8c.3-1.3-.5-1.9-1.5-1.5ZM8.9 13.5l9-5.7c.4-.3.8-.1.5.2l-7.7 7-.3 3.2-1.5-4.7Z"/></svg>Получить отчёт в Telegram</button>
+    </form>
+    <p class="check-done" role="status"></p>
+    <footer>
+      <span>Aegis Щит — защита сайтов для малого бизнеса Казахстана</span>
+      <nav aria-label="Ссылки"><a class="js-contact" href="https://t.me/makakke4">Telegram</a><a href="https://github.com/facei7505-droid/Aegis">Открытый код</a><a href="https://github.com/facei7505-droid/Aegis/blob/main/SECURITY.md">Безопасность</a></nav>
+    </footer>
+  </div>
+</div>
 
 <script>
 {
   /* One place to change the contact: a Telegram username without @. */
   const CONTACT = "makakke4";
   const link = "https://t.me/" + CONTACT;
-  for (const a of document.querySelectorAll(".js-contact")) {
-    a.href = link;
-    a.target = "_blank";
-    a.rel = "noopener";
+  for (const a of document.querySelectorAll(".js-contact")) { a.href = link; a.target = "_blank"; a.rel = "noopener"; }
+
+  /* The free check: copy a ready message, then open the chat. */
+  const form = document.querySelector(".check"), done = document.querySelector(".check-done");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const site = form.site.value.trim();
+    const text = "Здравствуйте! Проверьте, пожалуйста, мой сайт: " + site;
+    let copied = false;
+    try { await navigator.clipboard.writeText(text); copied = true; } catch (_) {}
+    window.open(link, "_blank", "noopener");
+    done.textContent = copied ? "Открыли Telegram. Сообщение с адресом скопировано — вставьте его в чат."
+                              : "Открыли Telegram. Напишите в чат адрес сайта: " + site;
+  });
+
+  /* The night: 23:47 to 07:00 in about nine seconds. */
+  const night = document.querySelector(".night");
+  const clock = night.querySelector(".clock"), count = night.querySelector(".js-count");
+  const rows = [...night.querySelectorAll(".log li")];
+  const START = 23 * 60 + 47, LENGTH = 433, TOTAL = 214, SECONDS = 9;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fmt = (m) => { m = (START + m) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+  // attacks blocked by minute m: the named ones arrive in jumps, scanner noise in between
+  const named = rows.filter((r) => r.dataset.n).map((r) => [+r.dataset.t, +r.dataset.n]);
+  const noise = TOTAL - named.reduce((s, [, n]) => s + n, 0);
+  const blocked = (m) => Math.round(noise * Math.pow(m / LENGTH, 1.15)) + named.reduce((s, [t, n]) => s + (m >= t ? n : 0), 0);
+  let raf = 0;
+  function show(m) {
+    clock.textContent = fmt(Math.floor(m));
+    count.textContent = blocked(m);
+    for (const r of rows) r.classList.toggle("on", m >= +r.dataset.t);
   }
+  function finish() { show(LENGTH); clock.textContent = "07:00"; night.classList.add("dawn"); }
+  function play() {
+    cancelAnimationFrame(raf);
+    night.classList.remove("dawn");
+    show(0);
+    if (still) return finish();
+    let t0 = 0;
+    const tick = (now) => {
+      t0 = t0 || now;
+      const k = Math.min(1, (now - t0) / (SECONDS * 1000));
+      const eased = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // slow at dusk and dawn
+      show(eased * LENGTH);
+      if (k < 1) raf = requestAnimationFrame(tick); else finish();
+    };
+    setTimeout(() => { raf = requestAnimationFrame(tick); }, 700);
+  }
+  night.querySelector(".again").addEventListener("click", play);
+  // start when the console is actually in view (on a phone it sits below the headline)
+  show(0);
+  const watch = night.querySelector(".watch");
+  if (still || !("IntersectionObserver" in window)) play();
+  else new IntersectionObserver((seen, io) => {
+    if (seen.some((e) => e.isIntersecting)) { io.disconnect(); play(); }
+  }, {threshold: 0.45}).observe(watch);
 }
 </script>
 </body>
