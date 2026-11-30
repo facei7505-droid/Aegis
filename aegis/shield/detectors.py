@@ -24,7 +24,8 @@ _F = re.IGNORECASE | re.DOTALL
 _STRONG_CMDS = (
     r"whoami|uname|wget|curl|nc|ncat|netcat|socat|telnet|bash|sh|zsh|ksh|dash|busybox|powershell|pwsh|"
     r"cmd(\.exe)?|python[\d.]*|perl|php|ruby|node|ifconfig|ipconfig|systeminfo|tasklist|nslookup|chmod|chown|"
-    r"base64|xxd|printf|printenv|ssh|scp|rm|mkfifo|crontab|certutil|bitsadmin"
+    r"base64|xxd|printf|printenv|ssh|scp|rm|mkfifo|crontab|certutil|bitsadmin|netsh|netstat|wmic|reg|sc|"
+    r"schtasks|cscript|wscript|mshta|rundll32|regsvr32"
 )
 # Commands that are also everyday words ("cat", "type", "net"): lowercase only, and they need
 # shell context (end of value, flags, a file argument) to count fully.
@@ -64,6 +65,11 @@ SIGNATURES: dict[str, list[tuple[str, re.Pattern, float]]] = {
         ("comment terminator", re.compile(r"['\"`][ \t]{0,20}\){0,8}[ \t]{0,20}(?:--[ \t+\-]{0,20}\Z|#[ \t]{0,20}\Z|"
                                           r"/\*)", _F), 0.85),
         ("closing paren comment", re.compile(r"\)\s*(--|/\*)", _F), 0.6),
+        # Column counting and true/false probes: the comment that cuts the rest of the query is the tell.
+        # `ORDER BY 3--`, `WHERE 1=1 AND 1=0--`, `HAVING 1=0#`; "sort by 3" or "1=1 is true" has no comment.
+        ("clause probe", re.compile(r"\b(order|group)[ \t]{1,20}by[ \t]{1,20}\d{1,6}[ \t]{0,20}(--|#|/\*|;)|"
+                                    r"\b(where|having|and|or)[ \t]{1,20}\(?[\w'\"]{1,30}[ \t]{0,20}(=|<>|!=|<|>)[ \t]{0,20}"
+                                    r"[\w'\"]{1,30}\)?[ \t]{0,20}(--|#)[ \t+\-]{0,20}\Z", _F), 0.85),
         ("union select", re.compile(r"\bunion\b(\s+(all|distinct))?\s+select\b", _F), 0.95),
         ("subquery", re.compile(r"\(\s*select\b[^)]*\bfrom\b", _F), 0.6),
         ("subquery comparison", re.compile(r"\(\s*select\b.{0,200}?\bfrom\b.{0,200}?\)\s*(=|<|>|!=|<>|\bis\b|\blike\b)", _F), 0.85),
@@ -165,6 +171,11 @@ SIGNATURES: dict[str, list[tuple[str, re.Pattern, float]]] = {
         ("server-side include", re.compile(r"<!--[ \t]{0,20}#[ \t]{0,20}(?:include|exec|echo|config|fsize|flastmod|"
                                            r"printenv|set|if)\b", _F), 0.95),
         ("absolute program path", re.compile(_SEP + _HS + r"/(usr/)?(local/)?s?bin/\w+", _F), 0.9),
+        ("shellshock", re.compile(r"\(\)[ \t]{0,10}\{[ \t]{0,10}:?[ \t]{0,10};?[ \t]{0,10}\}[ \t]{0,10};", _F), 0.97),
+        ("reverse shell", re.compile(r"\b(nc|ncat|netcat)\b[^\n]{0,60}[ \t]-[a-z]{0,6}e[ \t]{1,10}(/bin/)?(ba|z|k|da)?sh\b|"
+                                     r"/dev/(tcp|udp)/[\w.-]{1,64}/\d{1,5}|\b(ba)?sh[ \t]{1,10}-i[ \t]{0,10}[>&]", _F), 0.95),
+        ("webshell drop", re.compile(r"<\?(php)?[^>]{0,200}\b(system|exec|passthru|shell_exec|popen|proc_open|eval|assert)"
+                                     r"[ \t]{0,10}\([^)]{0,200}\$_(get|post|request|cookie)\b", _F), 0.95),
         ("shell flags", re.compile(r"\s-[a-zA-Z]{1,4}(\s|$)", _C), 0.4),
         ("file argument", re.compile(r"\s[\w./-]+\.(txt|conf|cfg|ini|env|log|key|pem|py|sh|db|sqlite|json|ya?ml|xml|php)\b", _F), 0.5),
         ("command substitution", re.compile(r"\$\([^()]{0,200}\)", _F), 0.85),
@@ -187,6 +198,8 @@ SIGNATURES: dict[str, list[tuple[str, re.Pattern, float]]] = {
         ("os access", re.compile(r"\bos\.(system|popen|exec\w*|environ)\b|\bsubprocess\.", _F), 0.85),
         ("python internals", re.compile(r"__(class|mro|subclasses|globals|builtins)__", _F), 0.9),
         ("log4shell", re.compile(r"\$\{\s*jndi\s*:", _F), 0.97),
+        # PHP evaluates "{${phpinfo()}}" inside a double-quoted string that reaches eval or a template
+        ("php complex syntax", re.compile(r"\{\$\{[ \t]{0,10}[a-z_]\w{0,40}[ \t]{0,10}\(|\{\$_(get|post|request|cookie)\[", _F), 0.9),
     ],
     "header_injection": [
         ("crlf set-cookie", re.compile(r"[\r\n][ \t]{0,10}set-cookie[ \t]{0,10}:", _F), 0.95),
@@ -252,6 +265,64 @@ def _decode(value: str) -> str:
 
 
 _ESCAPE = re.compile(r"\\x([0-9a-fA-F]{2})|\\u00([0-9a-fA-F]{2})")
+
+# Overlong UTF-8 (%c0%af is "/" to a lax decoder; %e0%80%ae, %f0%80%80%af ... are longer spellings) and the
+# lead byte of one followed by a plain or broken byte (%c0%2f, %c1%1c, %c0%qf), as IIS-era decoders read them.
+_OVERLONG = re.compile(r"[\xc0\xc1].|\xe0[\x80-\x9f][\x80-\xbf]|\xf0[\x80-\x8f][\x80-\xbf]{2}|"
+                       r"\xf8[\x80-\x87][\x80-\xbf]{3}|\xfc[\x80-\x83][\x80-\xbf]{4}", re.S)
+# Characters some servers and filesystems fold into path separators and dots (IIS "best fit" included).
+_PATH_LOOKALIKE = str.maketrans({"\u2215": "/", "\u2044": "/", "\u29f8": "/", "\u2571": "/", "\uefc8": "/", "\uf025": "/",
+                                 "\u2216": "/", "\u29f5": "/", "\u29f9": "/", "\u2572": "/", "\ufe68": "/", "\\": "/",
+                                 "\u2024": ".", "?": "."})
+_JUNK_ESCAPE = re.compile(r"(?:%%?[0-9a-z]{1,2})+", re.I)   # escapes no decoder could read: %qf, %bg%qf, %5%c
+_NIBBLE = re.compile(r"%%([0-9a-fA-F]{2})%%([0-9a-fA-F]{2})")  # %%32%%66 is %2f once each half is decoded
+_PATH_HINT = re.compile(r"%|\?|0x|\\|[^\x20-\x7e]")
+
+
+def _overlong(m: re.Match) -> str:
+    raw = m.group(0)
+    if len(raw) == 2:
+        low = ord(raw[1]) & 0x3F
+        if low in (0x2E, 0x2F):
+            return chr(low)                 # %c0%ae, %c0%af, %c1%af: decoders that keep the low six bits
+        if 0x20 <= ord(raw[1]) < 0x80:
+            return raw[1]                   # %c0%2f, %c0%5c: the lead byte is dropped
+    value = ord(raw[0]) & (0x1F if len(raw) == 2 else 0x0F >> (len(raw) - 3))
+    for c in raw[1:]:
+        value = (value << 6) | (ord(c) & 0x3F)
+    return chr(value) if value < 0x80 else raw
+
+
+def path_skeleton(value: str) -> str | None:
+    """The value as a lax path decoder could read it, for the traversal signatures only.
+
+    `..%c0%af..%c0%afetc%c0%afpasswd`, `?.%u2216?.%u2216boot.ini` and `%c0.%c0.0x2fboot.ini` all walk up
+    the tree on some server; read with ordinary URL decoding they are noise. None when nothing to unfold."""
+    if not _PATH_HINT.search(value):
+        return None
+    out = _IIS_U.sub(lambda m: chr(int(m.group(1), 16)), value) if "%u" in value.lower() else value
+    for _ in range(3):
+        if "%%" in out:
+            out = _NIBBLE.sub(lambda m: "%" + chr(int(m.group(1), 16)) + chr(int(m.group(2), 16)), out)
+        decoded = unquote(out, encoding="latin-1")
+        if decoded == out:
+            break
+        out = decoded
+    out = _OVERLONG.sub(_overlong, out)
+    try:  # what is left of the bytes is ordinary UTF-8 (Cyrillic search words), or noise
+        out = out.encode("latin-1").decode("utf-8", errors="replace")
+    except UnicodeEncodeError:
+        pass  # already text: %u escapes or characters typed as they are
+    out = unicodedata.normalize("NFKC", out) if not out.isascii() else out
+    out = re.sub(r"0x2f|0x5c", "/", out, flags=re.I).replace("0x2e", ".").replace("0x2E", ".")
+    out = _JUNK_ESCAPE.sub("/", out).translate(_PATH_LOOKALIKE)
+    out = re.sub(r"[\x00-\x1f\x7f]", "", out).lower()
+    return out
+
+
+_DISGUISED_TRAVERSAL = re.compile(r"(\.\.+/[^/]{0,3}){2,}|\.\.+/(?:[^/]{0,3})(etc/(passwd|shadow|issue|hosts|group|motd)|"
+                                  r"boot\.ini|win\.ini|system\.ini|windows/|winnt/|system32/|proc/self/)")
+
 _HEX_LITERAL = re.compile(r"\b0x([0-9a-fA-F]{16,512})\b")
 
 
@@ -382,10 +453,15 @@ def _score_all(value: str) -> tuple[str, float, list[str], dict[str, float]]:
                 best = result
         return best[0], best[1], best[2], merged
     texts = variants(value)
+    skeleton = path_skeleton(value)
+    paths = texts | {skeleton} if skeleton and skeleton not in texts else texts
     best: tuple[str, float, list[str]] = ("", 0.0, [])
     classes: dict[str, float] = {}
     for attack, signals in SIGNATURES.items():
-        hits = [(name, w) for name, pattern, w in signals if any(pattern.search(t) for t in texts)]
+        pool = paths if attack == "path_traversal" else texts
+        hits = [(name, w) for name, pattern, w in signals if any(pattern.search(t) for t in pool)]
+        if attack == "path_traversal" and paths is not texts and _DISGUISED_TRAVERSAL.search(skeleton):
+            hits.append(("disguised dot-dot", 0.85))
         if not hits:
             continue
         miss = 1.0
@@ -395,7 +471,7 @@ def _score_all(value: str) -> tuple[str, float, list[str], dict[str, float]]:
         classes[attack] = score
         if score > best[1]:
             best = (attack, score, [name for name, _ in hits])
-    best = crs.score(texts, classes, best)
+    best = crs.score(paths, classes, best)
     if libinjection.available():
         best = _second_opinion(texts, classes, best)
     return best[0], best[1], best[2], classes

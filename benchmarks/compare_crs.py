@@ -6,7 +6,12 @@ Both see exactly the same requests: CSIC 2010 (72,000 normal, 25,065 anomalous) 
 lists of realdata.py, each payload sent as GET /search?q=<payload>.
 
     python benchmarks/compare_crs.py --csic .../csic_2010 --seclists .../SecLists \\
-        --crseval /path/to/crseval --json out.json --markdown out.md
+        --patt .../PayloadsAllTheThings --crseval /path/to/crseval --json out.json --markdown out.md
+
+--patt adds a third, fresh set: the PayloadsAllTheThings intruder lists of FRESH, minus every payload that
+any SecLists Fuzzing file already holds. Every list is split in two by a hash of the payload: misses in the
+"studied" half were read for v1.6, the "blind" half never was. The halves come from the same generators, so
+the blind half measures generalisation within those generators, not to attack families nobody has seen.
 
 `crseval` is benchmarks/crseval/ built with Go (see its README): Coraza + coraza-coreruleset, one JSON
 verdict per JSON request on stdin.
@@ -15,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import subprocess
 import sys
@@ -59,6 +65,51 @@ def requests_lists(root: Path, sets=None):
                     if payload.strip():
                         yield (f"{rel.split('/')[-1]} ({tag})", "GET", "/search", urlencode({"q": payload}),
                                dict(BROWSER), b"")
+
+
+# PayloadsAllTheThings, commit 08ea40e (2026-10-30). Lists of bare event-handler names, JSONP endpoint URLs and
+# Flash parameters are left out: they are not requests an attacker sends on their own.
+FRESH = {
+    "sqli": ["SQL Injection/Intruder/FUZZDB_MSSQL-WHERE_Time.txt", "SQL Injection/Intruder/FUZZDB_MySQL-WHERE_Time.txt",
+             "SQL Injection/Intruder/Generic_ErrorBased.txt", "SQL Injection/Intruder/Generic_TimeBased.txt",
+             "SQL Injection/Intruder/Generic_UnionSelect.txt"],
+    "xss": ["XSS Injection/Intruders/IntrudersXSS.txt", "XSS Injection/Intruders/XSSDetection.txt",
+            "XSS Injection/Intruders/xss_alert_identifiable.txt", "XSS Injection/Intruders/xss_payloads_quick.txt"],
+    "path_traversal": ["Directory Traversal/Intruder/deep_traversal.txt", "Directory Traversal/Intruder/directory_traversal.txt",
+                       "Directory Traversal/Intruder/traversals-8-deep-exotic-encoding.txt",
+                       "Directory Traversal/Intruder/dotdotpwn.txt"],
+    "command_injection": ["Command Injection/Intruder/command-execution-unix.txt",
+                          "Command Injection/Intruder/command_exec.txt"],
+}
+
+
+def fresh_payloads(patt: Path, seclists: Path) -> dict[str, list[str]]:
+    """Each FRESH list's payloads that no SecLists Fuzzing file holds, in file order; {FILE} -> etc/passwd."""
+    known = set()
+    for path in (seclists / "Fuzzing").rglob("*.txt"):
+        known.update(line.strip() for line in path.read_text(encoding="utf-8", errors="replace").splitlines())
+    out = {}
+    for files in FRESH.values():
+        for rel in files:
+            path = patt / rel
+            if not path.exists():
+                continue
+            lines = (line.strip() for line in path.read_text(encoding="utf-8", errors="replace").splitlines())
+            keep = [line for line in dict.fromkeys(lines) if line and not line.startswith("#") and line not in known]
+            out[rel.split("/")[-1]] = [line.replace("{FILE}", "etc/passwd") for line in keep]
+    return out
+
+
+def fresh_half(payload: str) -> str:
+    return "studied" if hashlib.sha256(payload.encode()).digest()[0] % 2 == 0 else "blind"
+
+
+def requests_fresh(patt: Path, seclists: Path):
+    for name, payloads in fresh_payloads(patt, seclists).items():
+        for half in ("studied", "blind"):
+            for payload in payloads:
+                if fresh_half(payload) == half:
+                    yield f"{name} (fresh, {half})", "GET", "/search", urlencode({"q": payload}), dict(BROWSER), b""
 
 
 def aegis_verdicts(reqs) -> tuple[list[bool], float]:
@@ -107,7 +158,9 @@ def markdown(out: dict) -> str:
     sets = [("Attacks, every set", attacks),
             ("Attacks without the commix list", lambda g: attacks(g) and "commix" not in g),
             ("Held-out lists only (never tuned on)", lambda g: "(held out)" in g),
-            ("Held-out XSS lists", lambda g: "(held out)" in g and "XSS" in g)]
+            ("Held-out XSS lists", lambda g: "(held out)" in g and "XSS" in g),
+            ("Fresh lists, studied half", lambda g: "(fresh, studied)" in g),
+            ("Fresh lists, blind half (never read)", lambda g: "(fresh, blind)" in g)]
     L = ["## 7. Aegis next to OWASP CRS on the same requests", "",
          "OWASP CRS 4.25 (the rules of ModSecurity, Coraza and most open-source WAFs) running in Coraza 3.8, at",
          "paranoia levels 1 (the recommended start) and 2, default anomaly threshold, no exclusions. Every request",
@@ -153,6 +206,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--csic", type=Path)
     ap.add_argument("--seclists", type=Path, required=True)
+    ap.add_argument("--patt", type=Path, help="PayloadsAllTheThings checkout: adds the fresh lists")
+    ap.add_argument("--no-lists", action="store_true", help="skip the SecLists tuning and held-out lists")
     ap.add_argument("--crseval", type=Path, required=True)
     ap.add_argument("--levels", default="1,2")
     ap.add_argument("--json", type=Path)
@@ -163,7 +218,9 @@ def main() -> None:
         args.markdown.write_text(markdown(json.loads(args.from_json.read_text())), encoding="utf-8")
         return
 
-    reqs = (list(requests_csic(args.csic)) if args.csic else []) + list(requests_lists(args.seclists))
+    reqs = ((list(requests_csic(args.csic)) if args.csic else []) +
+            ([] if args.no_lists else list(requests_lists(args.seclists))) +
+            (list(requests_fresh(args.patt, args.seclists)) if args.patt else []))
     groups = list(dict.fromkeys(r[0] for r in reqs))
     results, timing, raw = {}, {}, {}
     verdicts, spent = aegis_verdicts(reqs)

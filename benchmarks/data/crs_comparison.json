@@ -146,9 +146,21 @@
   },
   "UnixAttacks.fuzzdb.txt (tuning)": {
    "requests": 512,
-   "Aegis": 226,
+   "Aegis": 230,
    "CRS PL1": 210,
    "CRS PL2": 279
+  },
+  "XSS-Vectors-Mario.txt (tuning)": {
+   "requests": 275,
+   "Aegis": 154,
+   "CRS PL1": 212,
+   "CRS PL2": 253
+  },
+  "XSS-With-Context-Jhaddix.txt (tuning)": {
+   "requests": 1391,
+   "Aegis": 188,
+   "CRS PL1": 222,
+   "CRS PL2": 408
   },
   "MSSQL.fuzzdb.txt (held out)": {
    "requests": 17,
@@ -167,18 +179,6 @@
    "Aegis": 52,
    "CRS PL1": 53,
    "CRS PL2": 54
-  },
-  "XSS-Vectors-Mario.txt (held out)": {
-   "requests": 275,
-   "Aegis": 154,
-   "CRS PL1": 212,
-   "CRS PL2": 253
-  },
-  "XSS-With-Context-Jhaddix.txt (held out)": {
-   "requests": 1391,
-   "Aegis": 188,
-   "CRS PL1": 222,
-   "CRS PL2": 408
   },
   "XSS-EnDe-mario.txt (held out)": {
    "requests": 52,
@@ -212,21 +212,201 @@
   },
   "LFI-linux-and-windows_by-1N3@CrowdShield.txt (held out)": {
    "requests": 1156,
-   "Aegis": 1059,
+   "Aegis": 1061,
    "CRS PL1": 1089,
    "CRS PL2": 1144
+  },
+  "FUZZDB_MSSQL-WHERE_Time.txt (fresh, studied)": {
+   "requests": 21,
+   "Aegis": 21,
+   "CRS PL1": 21,
+   "CRS PL2": 21
+  },
+  "FUZZDB_MSSQL-WHERE_Time.txt (fresh, blind)": {
+   "requests": 19,
+   "Aegis": 19,
+   "CRS PL1": 19,
+   "CRS PL2": 19
+  },
+  "FUZZDB_MySQL-WHERE_Time.txt (fresh, studied)": {
+   "requests": 27,
+   "Aegis": 27,
+   "CRS PL1": 27,
+   "CRS PL2": 27
+  },
+  "FUZZDB_MySQL-WHERE_Time.txt (fresh, blind)": {
+   "requests": 18,
+   "Aegis": 18,
+   "CRS PL1": 18,
+   "CRS PL2": 18
+  },
+  "Generic_ErrorBased.txt (fresh, studied)": {
+   "requests": 75,
+   "Aegis": 52,
+   "CRS PL1": 5,
+   "CRS PL2": 73
+  },
+  "Generic_ErrorBased.txt (fresh, blind)": {
+   "requests": 79,
+   "Aegis": 64,
+   "CRS PL1": 12,
+   "CRS PL2": 78
+  },
+  "Generic_TimeBased.txt (fresh, studied)": {
+   "requests": 50,
+   "Aegis": 50,
+   "CRS PL1": 50,
+   "CRS PL2": 50
+  },
+  "Generic_TimeBased.txt (fresh, blind)": {
+   "requests": 44,
+   "Aegis": 43,
+   "CRS PL1": 43,
+   "CRS PL2": 43
+  },
+  "Generic_UnionSelect.txt (fresh, studied)": {
+   "requests": 207,
+   "Aegis": 207,
+   "CRS PL1": 207,
+   "CRS PL2": 207
+  },
+  "Generic_UnionSelect.txt (fresh, blind)": {
+   "requests": 214,
+   "Aegis": 214,
+   "CRS PL1": 214,
+   "CRS PL2": 214
+  },
+  "IntrudersXSS.txt (fresh, studied)": {
+   "requests": 24,
+   "Aegis": 24,
+   "CRS PL1": 24,
+   "CRS PL2": 24
+  },
+  "IntrudersXSS.txt (fresh, blind)": {
+   "requests": 29,
+   "Aegis": 29,
+   "CRS PL1": 29,
+   "CRS PL2": 29
+  },
+  "XSSDetection.txt (fresh, studied)": {
+   "requests": 21,
+   "Aegis": 19,
+   "CRS PL1": 18,
+   "CRS PL2": 19
+  },
+  "XSSDetection.txt (fresh, blind)": {
+   "requests": 23,
+   "Aegis": 17,
+   "CRS PL1": 18,
+   "CRS PL2": 20
+  },
+  "xss_alert_identifiable.txt (fresh, studied)": {
+   "requests": 261,
+   "Aegis": 261,
+   "CRS PL1": 261,
+   "CRS PL2": 261
+  },
+  "xss_alert_identifiable.txt (fresh, blind)": {
+   "requests": 265,
+   "Aegis": 265,
+   "CRS PL1": 265,
+   "CRS PL2": 265
+  },
+  "xss_payloads_quick.txt (fresh, studied)": {
+   "requests": 17,
+   "Aegis": 17,
+   "CRS PL1": 17,
+   "CRS PL2": 17
+  },
+  "xss_payloads_quick.txt (fresh, blind)": {
+   "requests": 17,
+   "Aegis": 16,
+   "CRS PL1": 16,
+   "CRS PL2": 17
+  },
+  "deep_traversal.txt (fresh, studied)": {
+   "requests": 332,
+   "Aegis": 332,
+   "CRS PL1": 332,
+   "CRS PL2": 332
+  },
+  "deep_traversal.txt (fresh, blind)": {
+   "requests": 345,
+   "Aegis": 345,
+   "CRS PL1": 345,
+   "CRS PL2": 345
+  },
+  "directory_traversal.txt (fresh, studied)": {
+   "requests": 31,
+   "Aegis": 31,
+   "CRS PL1": 24,
+   "CRS PL2": 31
+  },
+  "directory_traversal.txt (fresh, blind)": {
+   "requests": 35,
+   "Aegis": 35,
+   "CRS PL1": 28,
+   "CRS PL2": 34
+  },
+  "traversals-8-deep-exotic-encoding.txt (fresh, studied)": {
+   "requests": 319,
+   "Aegis": 319,
+   "CRS PL1": 319,
+   "CRS PL2": 319
+  },
+  "traversals-8-deep-exotic-encoding.txt (fresh, blind)": {
+   "requests": 333,
+   "Aegis": 333,
+   "CRS PL1": 333,
+   "CRS PL2": 333
+  },
+  "dotdotpwn.txt (fresh, studied)": {
+   "requests": 10493,
+   "Aegis": 10296,
+   "CRS PL1": 9124,
+   "CRS PL2": 9463
+  },
+  "dotdotpwn.txt (fresh, blind)": {
+   "requests": 10637,
+   "Aegis": 10474,
+   "CRS PL1": 9276,
+   "CRS PL2": 9632
+  },
+  "command-execution-unix.txt (fresh, studied)": {
+   "requests": 10,
+   "Aegis": 9,
+   "CRS PL1": 9,
+   "CRS PL2": 9
+  },
+  "command-execution-unix.txt (fresh, blind)": {
+   "requests": 11,
+   "Aegis": 10,
+   "CRS PL1": 9,
+   "CRS PL2": 9
+  },
+  "command_exec.txt (fresh, studied)": {
+   "requests": 195,
+   "Aegis": 131,
+   "CRS PL1": 156,
+   "CRS PL2": 180
+  },
+  "command_exec.txt (fresh, blind)": {
+   "requests": 209,
+   "Aegis": 143,
+   "CRS PL1": 159,
+   "CRS PL2": 199
   }
  },
  "us_per_request": {
-  "Aegis": 413.2723646483896,
-  "CRS PL1": 1995.7216659314433,
-  "CRS PL2": 3283.7067542876616,
-  "Aegis without verdict cache": 745.4882056132217
+  "Aegis": 858.3377974336918,
+  "Aegis without verdict cache": 1189.2189951247628,
+  "CRS PL1": 1876.0586672264349,
+  "CRS PL2": 3134.6422497156
  },
  "overlap": {
-  "aegis_only": 5572,
-  "crs_only": 608,
-  "both": 24927,
-  "neither": 6197
+  "aegis_only": 8404,
+  "crs_only": 991,
+  "both": 45922,
+  "neither": 6348
  }
 }

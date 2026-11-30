@@ -1,0 +1,106 @@
+{
+ "groups": {
+  "FUZZDB_MSSQL-WHERE_Time.txt (fresh)": {
+   "requests": 40,
+   "Aegis": 40,
+   "CRS PL1": 40,
+   "CRS PL2": 40
+  },
+  "FUZZDB_MySQL-WHERE_Time.txt (fresh)": {
+   "requests": 45,
+   "Aegis": 45,
+   "CRS PL1": 45,
+   "CRS PL2": 45
+  },
+  "Generic_ErrorBased.txt (fresh)": {
+   "requests": 154,
+   "Aegis": 46,
+   "CRS PL1": 17,
+   "CRS PL2": 151
+  },
+  "Generic_TimeBased.txt (fresh)": {
+   "requests": 94,
+   "Aegis": 93,
+   "CRS PL1": 93,
+   "CRS PL2": 93
+  },
+  "Generic_UnionSelect.txt (fresh)": {
+   "requests": 421,
+   "Aegis": 421,
+   "CRS PL1": 421,
+   "CRS PL2": 421
+  },
+  "IntrudersXSS.txt (fresh)": {
+   "requests": 53,
+   "Aegis": 53,
+   "CRS PL1": 53,
+   "CRS PL2": 53
+  },
+  "XSSDetection.txt (fresh)": {
+   "requests": 44,
+   "Aegis": 36,
+   "CRS PL1": 36,
+   "CRS PL2": 39
+  },
+  "xss_alert_identifiable.txt (fresh)": {
+   "requests": 526,
+   "Aegis": 526,
+   "CRS PL1": 526,
+   "CRS PL2": 526
+  },
+  "xss_payloads_quick.txt (fresh)": {
+   "requests": 34,
+   "Aegis": 33,
+   "CRS PL1": 33,
+   "CRS PL2": 34
+  },
+  "deep_traversal.txt (fresh)": {
+   "requests": 677,
+   "Aegis": 533,
+   "CRS PL1": 677,
+   "CRS PL2": 677
+  },
+  "directory_traversal.txt (fresh)": {
+   "requests": 66,
+   "Aegis": 66,
+   "CRS PL1": 52,
+   "CRS PL2": 65
+  },
+  "traversals-8-deep-exotic-encoding.txt (fresh)": {
+   "requests": 652,
+   "Aegis": 508,
+   "CRS PL1": 652,
+   "CRS PL2": 652
+  },
+  "dotdotpwn.txt (fresh)": {
+   "requests": 21130,
+   "Aegis": 5893,
+   "CRS PL1": 18400,
+   "CRS PL2": 19095
+  },
+  "command-execution-unix.txt (fresh)": {
+   "requests": 21,
+   "Aegis": 18,
+   "CRS PL1": 18,
+   "CRS PL2": 18
+  },
+  "command_exec.txt (fresh)": {
+   "requests": 404,
+   "Aegis": 251,
+   "CRS PL1": 315,
+   "CRS PL2": 379
+  }
+ },
+ "us_per_request": {
+  "Aegis": 203.3615375395367,
+  "Aegis without verdict cache": 407.2686434054745,
+  "CRS PL1": 1572.1307782110746,
+  "CRS PL2": 2635.0827626534215
+ },
+ "overlap": {
+  "aegis_only": 675,
+  "crs_only": 13491,
+  "both": 7887,
+  "neither": 2308
+ }
+}

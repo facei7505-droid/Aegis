@@ -39,7 +39,10 @@ SECLISTS = {
             "Fuzzing/XSS/human-friendly/XSS-EnDe-evation.txt", "Fuzzing/XSS/human-friendly/XSS-payloadbox.txt",
             "Fuzzing/XSS/human-friendly/XSS-RSNAKE.txt",
             "Fuzzing/XSS/human-friendly/xss-without-parentheses-semi-colons-portswigger.txt",
-            "Fuzzing/XSS/human-friendly/XSS-Somdev.txt"],
+            "Fuzzing/XSS/human-friendly/XSS-Somdev.txt",
+            # held out until v1.6; their misses were read for v1.6 (most of the context list is prose: names,
+            # authors, descriptions; the Mario list is mostly harmless HTML), so they moved here
+            "Fuzzing/XSS/human-friendly/XSS-Vectors-Mario.txt", "Fuzzing/XSS/human-friendly/XSS-With-Context-Jhaddix.txt"],
     "path_traversal": ["Fuzzing/LFI/LFI-Jhaddix.txt"],
     "command_injection": ["Fuzzing/command-injection-commix.txt", "Fuzzing/UnixAttacks.fuzzdb.txt"],
 }
@@ -186,8 +189,7 @@ HELDOUT = {
     # Chosen in v1.5 to replace the XSS lists that moved up; measured before that work and after, misses never
     # read. Lists that mostly repeat a tuning list were left out (XSS-Fuzzing 3,760 of 3,807 payloads,
     # XSS-Polyglots-Dmiessler 11 of 11, XSS-EnDe-xssAttacks 76 of 109); XSS-EnDe-h4k shares 73 of 206.
-    "xss": ["Fuzzing/XSS/human-friendly/XSS-Vectors-Mario.txt", "Fuzzing/XSS/human-friendly/XSS-With-Context-Jhaddix.txt",
-            "Fuzzing/XSS/robot-friendly/XSS-EnDe-mario.txt", "Fuzzing/XSS/robot-friendly/XSS-EnDe-h4k.txt",
+    "xss": ["Fuzzing/XSS/robot-friendly/XSS-EnDe-mario.txt", "Fuzzing/XSS/robot-friendly/XSS-EnDe-h4k.txt",
             "Fuzzing/XSS/Polyglots/XSS-Polyglot-Ultimate-0xsobky.txt", "Fuzzing/XSS/Polyglots/XSS-innerht-ml.txt"],
     "path_traversal": ["Fuzzing/LFI/LFI-LFISuite-pathtotest.txt", "Fuzzing/LFI/LFI-linux-and-windows_by-1N3@CrowdShield.txt"],
 }

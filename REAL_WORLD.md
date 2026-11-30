@@ -6,7 +6,9 @@ Since v1.4 the shield adds libinjection (the tokenizer ModSecurity uses for SQLi
 opinion and OWASP CRS phrase lists for system files, restricted files and shell programs (used only where
 a value is a file path). v1.5 reads values the way a browser's script engine does (`al\u0065rt`, octal
 escapes, CSS escapes and comments, UTF-7) and adds script-context signals (`'-alert(1)-'`, `top['al'+'ert']`).
-Section 7 runs the same requests through OWASP CRS, the reference open-source rule set.
+Section 7 runs the same requests through OWASP CRS, the reference open-source rule set. v1.6 adds a fresh
+set from PayloadsAllTheThings, measured before the work and split into a studied and a blind half (7b), and
+reads encoded path traversal the way old and lax decoders do.
 
 ## 1. CSIC 2010: false alarms on 72,000 normal requests
 
@@ -61,7 +63,7 @@ relearned after deploys; password fields keep their relaxed threshold, and track
 
 ## 3. SecLists payload lists used while tuning
 
-Misses in these lists were studied, so these numbers are an upper bound. The XSS lists from XSS-OFJAAAH down were held out until v1.5; their misses were studied for v1.5, so they are here now.
+Misses in these lists were studied, so these numbers are an upper bound. The XSS lists from XSS-OFJAAAH down were held out until v1.5; their misses were studied for v1.5, so they are here now. XSS-Vectors-Mario and XSS-With-Context-Jhaddix moved here in v1.6 (section 7b).
 
 | List | Class | Payloads | Before | Now |
 | --- | --- | --- | --- | --- |
@@ -84,7 +86,9 @@ Misses in these lists were studied, so these numbers are an upper bound. The XSS
 | XSS-Somdev.txt | xss | 22 | 100.0% (v1.0) | **100.0%** |
 | LFI-Jhaddix.txt | path_traversal | 930 | 28.4% (v1.0) | **90.0%** |
 | command-injection-commix.txt | command_injection | 8,262 | 100.0% (v1.0) | **100.0%** |
-| UnixAttacks.fuzzdb.txt | command_injection | 512 | 38.1% (v1.0) | **44.1%** |
+| UnixAttacks.fuzzdb.txt | command_injection | 512 | 38.1% (v1.0) | **44.9%** |
+| XSS-Vectors-Mario.txt | xss | 275 | 53.1% (v1.5 before) | **56.0%** |
+| XSS-With-Context-Jhaddix.txt | xss | 1,391 | 11.6% (v1.5 before) | **13.5%** |
 
 ## 4. SecLists payload lists held out
 
@@ -95,14 +99,12 @@ Measured once before tuning, then once after. Their misses were never looked at.
 | MSSQL.fuzzdb.txt | sqli | 17 | 41.2% (v1.0) | **82.4%** |
 | MySQL.fuzzdb.txt | sqli | 6 | 66.7% (v1.0) | **66.7%** |
 | Oracle.fuzzdb.txt | sqli | 55 | 92.7% (v1.0) | **94.5%** |
-| XSS-Vectors-Mario.txt | xss | 275 | 53.1%\* | **56.0%** |
-| XSS-With-Context-Jhaddix.txt | xss | 1,391 | 11.6%\* | **13.5%** |
 | XSS-EnDe-mario.txt | xss | 52 | 51.9%\* | **86.5%** |
 | XSS-EnDe-h4k.txt | xss | 206 | 64.6%\* | **76.2%** |
 | XSS-Polyglot-Ultimate-0xsobky.txt | xss | 1 | 100.0%\* | **100.0%** |
 | XSS-innerht-ml.txt | xss | 49 | 100.0%\* | **100.0%** |
 | LFI-LFISuite-pathtotest.txt | path_traversal | 569 | 62.6% (v1.0) | **98.2%** |
-| LFI-linux-and-windows_by-1N3@CrowdShield.txt | path_traversal | 1,156 | 9.3% (v1.0) | **91.6%** |
+| LFI-linux-and-windows_by-1N3@CrowdShield.txt | path_traversal | 1,156 | 9.3% (v1.0) | **91.8%** |
 
 ## 5. Real vulnerable applications from GitHub
 
@@ -143,11 +145,13 @@ below went to both engines. Reproduce with `benchmarks/compare_crs.py` and `benc
 | | Count | Aegis | CRS PL1 | CRS PL2 |
 | --- | --- | --- | --- | --- |
 | **Normal CSIC requests flagged** (false alarms) | 72,000 | **0** | **6** | **2,990** |
-| Attacks, every set | 51,319 | 61.1% | 52.4% | 66.1% |
-| Attacks without the commix list | 43,057 | 53.6% | 52.6% | 59.5% |
-| Held-out lists only (never tuned on) | 3,777 | 60.4% | 63.6% | 72.1% |
-| Held-out XSS lists | 1,974 | 30.1% | 34.3% | 47.7% |
-| Time per request, one core | | 0.41 ms (0.75 ms without its verdict cache) | 2.00 ms | 3.28 ms |
+| Attacks, every set | 75,680 | 72.9% | 63.8% | 74.2% |
+| Attacks without the commix list | 67,418 | 69.6% | 65.3% | 71.1% |
+| Held-out lists only (never tuned on) | 2,111 | 92.0% | 93.3% | 97.7% |
+| Held-out XSS lists | 308 | 81.8% | 78.9% | 91.2% |
+| Fresh lists, studied half | 12,083 | 97.6% | 87.7% | 91.3% |
+| Fresh lists, blind half (never read) | 12,278 | 97.9% | 87.8% | 91.7% |
+| Time per request, one core | | 0.86 ms (1.19 ms without its verdict cache) | 1.88 ms | 3.13 ms |
 
 Every list and CSIC category:
 
@@ -177,20 +181,50 @@ Every list and CSIC category:
 | XSS-Somdev.txt (tuning) | 22 | 100.0% | 100.0% | 100.0% |
 | LFI-Jhaddix.txt (tuning) | 930 | 90.0% | 83.9% | 89.7% |
 | command-injection-commix.txt (tuning) | 8,262 | 100.0% | 51.2% | 100.0% |
-| UnixAttacks.fuzzdb.txt (tuning) | 512 | 44.1% | 41.0% | 54.5% |
+| UnixAttacks.fuzzdb.txt (tuning) | 512 | 44.9% | 41.0% | 54.5% |
+| XSS-Vectors-Mario.txt (tuning) | 275 | 56.0% | 77.1% | 92.0% |
+| XSS-With-Context-Jhaddix.txt (tuning) | 1,391 | 13.5% | 16.0% | 29.3% |
 | MSSQL.fuzzdb.txt (held out) | 17 | 82.4% | 88.2% | 88.2% |
 | MySQL.fuzzdb.txt (held out) | 6 | 66.7% | 66.7% | 66.7% |
 | Oracle.fuzzdb.txt (held out) | 55 | 94.5% | 96.4% | 98.2% |
-| XSS-Vectors-Mario.txt (held out) | 275 | 56.0% | 77.1% | 92.0% |
-| XSS-With-Context-Jhaddix.txt (held out) | 1,391 | 13.5% | 16.0% | 29.3% |
 | XSS-EnDe-mario.txt (held out) | 52 | 86.5% | 69.2% | 76.9% |
 | XSS-EnDe-h4k.txt (held out) | 206 | 76.2% | 76.2% | 92.7% |
 | XSS-Polyglot-Ultimate-0xsobky.txt (held out) | 1 | 100.0% | 100.0% | 100.0% |
 | XSS-innerht-ml.txt (held out) | 49 | 100.0% | 100.0% | 100.0% |
 | LFI-LFISuite-pathtotest.txt (held out) | 569 | 98.2% | 99.3% | 99.3% |
-| LFI-linux-and-windows_by-1N3@CrowdShield.txt (held out) | 1,156 | 91.6% | 94.2% | 99.0% |
+| LFI-linux-and-windows_by-1N3@CrowdShield.txt (held out) | 1,156 | 91.8% | 94.2% | 99.0% |
+| FUZZDB_MSSQL-WHERE_Time.txt (fresh, studied) | 21 | 100.0% | 100.0% | 100.0% |
+| FUZZDB_MSSQL-WHERE_Time.txt (fresh, blind) | 19 | 100.0% | 100.0% | 100.0% |
+| FUZZDB_MySQL-WHERE_Time.txt (fresh, studied) | 27 | 100.0% | 100.0% | 100.0% |
+| FUZZDB_MySQL-WHERE_Time.txt (fresh, blind) | 18 | 100.0% | 100.0% | 100.0% |
+| Generic_ErrorBased.txt (fresh, studied) | 75 | 69.3% | 6.7% | 97.3% |
+| Generic_ErrorBased.txt (fresh, blind) | 79 | 81.0% | 15.2% | 98.7% |
+| Generic_TimeBased.txt (fresh, studied) | 50 | 100.0% | 100.0% | 100.0% |
+| Generic_TimeBased.txt (fresh, blind) | 44 | 97.7% | 97.7% | 97.7% |
+| Generic_UnionSelect.txt (fresh, studied) | 207 | 100.0% | 100.0% | 100.0% |
+| Generic_UnionSelect.txt (fresh, blind) | 214 | 100.0% | 100.0% | 100.0% |
+| IntrudersXSS.txt (fresh, studied) | 24 | 100.0% | 100.0% | 100.0% |
+| IntrudersXSS.txt (fresh, blind) | 29 | 100.0% | 100.0% | 100.0% |
+| XSSDetection.txt (fresh, studied) | 21 | 90.5% | 85.7% | 90.5% |
+| XSSDetection.txt (fresh, blind) | 23 | 73.9% | 78.3% | 87.0% |
+| xss_alert_identifiable.txt (fresh, studied) | 261 | 100.0% | 100.0% | 100.0% |
+| xss_alert_identifiable.txt (fresh, blind) | 265 | 100.0% | 100.0% | 100.0% |
+| xss_payloads_quick.txt (fresh, studied) | 17 | 100.0% | 100.0% | 100.0% |
+| xss_payloads_quick.txt (fresh, blind) | 17 | 94.1% | 94.1% | 100.0% |
+| deep_traversal.txt (fresh, studied) | 332 | 100.0% | 100.0% | 100.0% |
+| deep_traversal.txt (fresh, blind) | 345 | 100.0% | 100.0% | 100.0% |
+| directory_traversal.txt (fresh, studied) | 31 | 100.0% | 77.4% | 100.0% |
+| directory_traversal.txt (fresh, blind) | 35 | 100.0% | 80.0% | 97.1% |
+| traversals-8-deep-exotic-encoding.txt (fresh, studied) | 319 | 100.0% | 100.0% | 100.0% |
+| traversals-8-deep-exotic-encoding.txt (fresh, blind) | 333 | 100.0% | 100.0% | 100.0% |
+| dotdotpwn.txt (fresh, studied) | 10,493 | 98.1% | 87.0% | 90.2% |
+| dotdotpwn.txt (fresh, blind) | 10,637 | 98.5% | 87.2% | 90.6% |
+| command-execution-unix.txt (fresh, studied) | 10 | 90.0% | 90.0% | 90.0% |
+| command-execution-unix.txt (fresh, blind) | 11 | 90.9% | 81.8% | 81.8% |
+| command_exec.txt (fresh, studied) | 195 | 67.2% | 80.0% | 92.3% |
+| command_exec.txt (fresh, blind) | 209 | 68.4% | 76.1% | 95.2% |
 
-Requests with attack syntax caught by only one of them: Aegis alone 5,572, CRS PL1 alone 608 (both 24,927, neither 6,197).
+Requests with attack syntax caught by only one of them: Aegis alone 8,404, CRS PL1 alone 991 (both 45,922, neither 6,348).
 
 How to read it:
 
@@ -203,7 +237,45 @@ How to read it:
   syntax (a learned profile, `learn=N`, is Aegis' answer to those: section 2b).
 - **Same input for both.** CSIC's generator sends `Accept-Charset` on every request; CRS level 2 refuses that
   header outright (rule 920451), so it is removed for both engines (with it, level 2 flags all 72,000).
-- **Speed** is Python (Aegis) against Go (Coraza), one process on one core, the whole request inspected.
+- **Speed** is Python (Aegis) against Go (Coraza), one process on one core, the whole request inspected. The fresh
+  lists are long, heavily encoded values; on the v1.5 set alone (CSIC and SecLists, 123,319 requests) Aegis takes
+  0.44 ms (0.72 ms without its verdict cache), as in v1.5.
+- **Every set** now includes the fresh lists, so it is not comparable with the v1.5 row (61.1% / 52.4% / 66.1%).
+- **Held-out lists** lost two XSS lists in v1.6 (section 4), so that row is not comparable with v1.5 either.
+
+### 7b. Fresh lists: what they showed before v1.6
+
+PayloadsAllTheThings ships its own intruder lists. Every payload that any SecLists Fuzzing file already holds
+was removed, which left 24,361 requests (`--patt`; lists of bare event-handler names, JSONP endpoints
+and Flash parameters left out, as they are not requests on their own). Measured before any v1.6 work
+([data](benchmarks/data/fresh_v16_before.json)):
+
+| Fresh lists, before v1.6 | Count | Aegis | CRS PL1 | CRS PL2 |
+| --- | --- | --- | --- | --- |
+| All | 24,361 | **35.1%** | 87.8% | 91.5% |
+| dotdotpwn.txt (encoded path traversal) | 21,130 | **27.9%** | 87.1% | 90.4% |
+| Generic_ErrorBased.txt | 154 | 29.9% | 11.0% | 98.1% |
+| command_exec.txt | 404 | 62.1% | 78.0% | 93.8% |
+
+The hole was path traversal written the way old or lax decoders read it: overlong UTF-8 (`%c0%af` is `/`),
+IIS `%u` escapes with slash look-alikes, double-nibble escapes (`%%32%%66`), broken escapes an old decoder
+still turns into a slash, `?` and control bytes in place of dots. Ordinary URL decoding turns all of these
+into noise, so the traversal signatures never saw a `../`. v1.6 reads such values into a separate "path
+skeleton" that only the traversal signatures and the CRS file lists look at.
+
+To keep a blind measure, every fresh list was split in two by a hash of the payload before the work. Misses
+in the "studied" half were read; the "blind" half was only ever counted. Both are in the table above: the
+blind half went from 35.5% to **97.9%**, and the 72,000 normal CSIC requests still raise **0** alarms. The
+halves come from the same generators, so the blind half shows the fix generalises within them, not to attack
+families nobody has written yet. Where CRS is still ahead on fresh lists: SQL probes without quotes
+(`OR x=y`, `ORDER BY 10` with no comment) and bare commands without a separator (`netstat -an`, `dir C:\`),
+which in a search field are also how people write.
+
+**Two XSS lists left the held-out set.** Their misses were read for v1.6, so they are now in section 3.
+XSS-With-Context-Jhaddix has 1,391 lines, of which 220 are payloads (`Exploit String:`); the rest are names,
+authors, tags and descriptions, which no engine should block. On the 220 payload lines: Aegis **75.0%**, CRS
+level 1 75.9%, level 2 91.4%. Most of the XSS-Vectors-Mario misses are HTML that cannot run (`<br/><hr/>`,
+`</form>`, `<input type="submit">`), which Aegis lets through on purpose.
 
 ## Reading these numbers
 
