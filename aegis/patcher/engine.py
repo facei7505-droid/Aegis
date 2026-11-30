@@ -164,6 +164,69 @@ def _counts(findings: list[Finding]) -> Counter:
     return Counter((f.rule_id, f.function) for f in findings)
 
 
+BROAD_ERRORS = {"Exception", "BaseException"}
+
+
+def _function(tree: ast.AST, name: str | None):
+    if not name:
+        return None
+    return next((n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name),
+                None)
+
+
+def _swallowing(func) -> int:
+    """`except:` / `except Exception:` handlers that hide the error (pass, a constant, or nothing re-raised)."""
+    count = 0
+    for node in ast.walk(func):
+        if not isinstance(node, ast.ExceptHandler):
+            continue
+        kinds = node.type.elts if isinstance(node.type, ast.Tuple) else [node.type]
+        broad = node.type is None or any(isinstance(k, ast.Name) and k.id in BROAD_ERRORS for k in kinds)
+        reraises = any(isinstance(n, ast.Raise) for n in ast.walk(node))
+        if broad and not reraises:
+            count += 1
+    return count
+
+
+def _body(func) -> list:
+    body = list(func.body)
+    if body and isinstance(body[0], ast.Expr) and isinstance(getattr(body[0], "value", None), ast.Constant) \
+            and isinstance(body[0].value.value, str):
+        body = body[1:]   # the docstring
+    return body
+
+
+def fake_fix(before_source: str, after_source: str, function: str | None) -> str | None:
+    """A patch that makes the exploit stop working without fixing anything (Team Atlanta's lesson from AIxCC:
+    a PoV that no longer fires is only "likely correct"; mitigations such as catching every exception count as
+    fake fixes). Returns why, or None. Only the patched function is compared."""
+    try:
+        old, new = _function(ast.parse(before_source), function), _function(ast.parse(after_source), function)
+    except SyntaxError:
+        return None
+    if old is None or new is None:
+        return None
+    if _swallowing(new) > _swallowing(old):
+        return ("the patch catches every error and carries on: the attack stops failing loudly, the hole stays. "
+                "Fix the data flow instead (parameters, escaping, an allow-list)")
+    old_body, new_body = _body(old), _body(new)
+    disables = "the patch returns or raises before the function does its work: it disables the feature, not the hole"
+    first = new_body[0] if new_body else None
+    if isinstance(first, (ast.Return, ast.Raise)):
+        was = old_body[0] if old_body else None
+        if len(new_body) > 1 and ast.dump(first) != ast.dump(was):
+            return disables                                  # everything after it can no longer run
+        if isinstance(first, ast.Raise) and not isinstance(was, ast.Raise):
+            return disables                                  # now it always fails
+        constant = lambda node: node is None or isinstance(node, ast.Constant)  # noqa: E731
+        if isinstance(first, ast.Return) and constant(first.value) and not (
+                isinstance(was, ast.Return) and constant(was.value)):
+            return disables                                  # `return None` instead of the query
+    if len(old_body) >= 3 and len(new_body) <= 1:
+        return "the patch removes almost all of the function: it disables the feature, not the hole"
+    return None
+
+
 def verify(path: str, before: list[Finding], after_source: str, target: Finding,
            test_cmd: str | None = None, cwd: str | None = None) -> Verification:
     checks: dict[str, bool] = {}
@@ -187,8 +250,17 @@ def verify(path: str, before: list[Finding], after_source: str, target: Finding,
         feedback.append(f"The {target.title} ({target.cwe}) is still detected: `{detail}`.")
     if new_issues:
         feedback.append("The patch introduced new issues: " + ", ".join(f"{r} in {fn}" for r, fn in new_issues) + ".")
+    try:
+        original = Path(path).read_text(encoding="utf-8")
+    except OSError:
+        original = None
+    if original is not None:
+        why = fake_fix(original, after_source, target.function)
+        checks["genuine"] = why is None
+        if why:
+            feedback.append(f"Rejected as a fake fix: {why}.")
 
-    if test_cmd and checks["syntax"] and checks["fixed"] and checks["no_new"]:
+    if test_cmd and checks["syntax"] and checks["fixed"] and checks["no_new"] and checks.get("genuine", True):
         passed, output = run_tests_on_copy(path, after_source, test_cmd, cwd)
         checks["tests"] = passed
         if not passed:

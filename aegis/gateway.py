@@ -213,7 +213,8 @@ def make_proxy(spec: AppSpec, recorder: TrafficRecorder | None = None, guard: Ca
 
     keep = cache if spec.options.get("cache", True) else None  # {cache = false} for a site that must not be cached
     return Proxy(origin, spec.name, on_response=record if recorder is not None else None, secret=spec.origin_secret,
-                 guard=guard, cache=keep, cache_seconds=int(spec.options.get("cache_seconds", DEFAULT_SECONDS)))
+                 guard=guard, cache=keep, cache_seconds=int(spec.options.get("cache_seconds", DEFAULT_SECONDS)),
+                 harden=bool(spec.options.get("harden", False)))
 
 
 # ---------------------------------------------------------------- gateway --

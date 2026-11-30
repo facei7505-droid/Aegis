@@ -56,10 +56,13 @@ Any patch, from rules or from Claude, must pass the same gates:
 | syntax | broken code |
 | fixed | a "fix" that did not remove the vulnerability (re-scan of the function) |
 | no new | a fix that moved the problem or created a new one (re-scan of the whole file, per rule and function) |
+| genuine | a fake fix: the exploit stops working because the function now swallows every error (`except:` / `except Exception:` without re-raising), returns or raises before doing its work, or lost almost all of its body. Team Atlanta, winners of DARPA's AIxCC, call a patch whose proof of vulnerability no longer fires only "likely correct" for this reason |
 | tests | behaviour regressions (the project's own test command) |
 | replay | the real attack still succeeds against the patched code (only when a replay function is configured; the check is not recorded otherwise) |
 
-If a gate fails, the AI gets the exact reason back and tries again (3 attempts by default). After that the finding is escalated with the reason. Nothing that failed a gate is written to disk.
+If a gate fails, the AI gets the exact reason back and tries again (3 attempts by default). The detection side has
+its own gate: `tests/test_quality_gate.py` holds every push to a floor on the frozen attack and benign sets and on a
+sample of the fresh lists, in both engine modes, so a drop fails the build instead of reaching a release. After that the finding is escalated with the reason. Nothing that failed a gate is written to disk.
 
 The first three gates are static: a re-scan by the same scanner. They catch a fix that did not remove the pattern, not a fix that breaks behaviour. Behaviour is covered by the `tests` gate, by the generated property tests of the fixers (below), and by `propose` mode. An independent review found five ways a patch could pass the static gates and still break an app (a re-assigned query variable, an unknown driver's placeholder, a dropped `con=` keyword, a lost base folder, a format spec escaped before formatting). Each is now refused or handled, and has a regression test.
 

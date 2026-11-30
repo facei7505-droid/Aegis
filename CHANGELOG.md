@@ -40,6 +40,18 @@ self-service connection.
   address the domain points to becomes the origin, internal addresses are refused, the owner approves with
   `/approve shop.kz`, the site starts in learning mode and the request page checks the DNS change itself.
   Five requests an hour per address, fifty pending at most.
+- **Fake fixes are rejected** (a lesson Team Atlanta published after winning DARPA's AIxCC): a patch that
+  stops the exploit by swallowing every exception, returning or raising before the function works, or
+  deleting most of it fails the new `genuine` gate, and the AI gets the reason back.
+- **Detection quality gate in CI** (`tests/test_quality_gate.py`): the frozen attack and benign sets and
+  621 payloads from the studied half of the fresh lists, with floors per class in both engine modes.
+- **Security headers on the edge**, as managed WAFs do: pages get `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin` and `X-Frame-Options: SAMEORIGIN` when the site sends
+  none (never overriding its own; no frame guard when a CSP sets `frame-ancestors`); `X-Powered-By`,
+  `X-Powered-CMS` and framework banners are dropped, `Server` loses its version. nosniff only where the
+  type is already right, so a script served as `text/plain` keeps working. On by default;
+  `aegis edge add --no-harden` for a site whose pages other domains embed. `aegis check` now says which of
+  its findings the shield fixes by itself.
 - Windows: the intel refresher no longer reads a just-written file as slightly from the future.
 
 ## v1.5.0

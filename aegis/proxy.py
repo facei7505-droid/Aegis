@@ -16,6 +16,7 @@ is attached (the canary in `aegis range`), small responses are kept for replay.
 from __future__ import annotations
 
 import http.client
+import re
 import socket
 import ssl
 import threading
@@ -84,14 +85,49 @@ class _TLSConnection(http.client.HTTPSConnection):
         self.sock = self._ctx.wrap_socket(sock, server_hostname=self._server_name)
 
 
+# Headers that only tell an attacker what to try: the PHP version, the CMS, the framework build.
+LEAKY = {"x-powered-by", "x-powered-cms", "x-aspnet-version", "x-aspnetmvc-version", "x-generator"}
+TYPED = {"application/javascript", "text/javascript", "application/x-javascript", "text/css", "application/json"}
+
+
+def harden(headers: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """What a site should send and often does not (the same list `aegis check` reports): no version banners;
+    nosniff, a referrer policy and a clickjacking guard. Only adds what is missing, never overrides the site.
+
+    nosniff goes only where the type is already right (pages, scripts and styles labelled as such), so an old
+    site that serves a script as text/plain keeps working."""
+    out, have, ctype, frame_rule = [], set(), "", False
+    for name, value in headers:
+        low = name.lower()
+        if low in LEAKY:
+            continue
+        if low == "server":
+            value = re.split(r"[/\s(]", value.strip(), maxsplit=1)[0] or value   # Apache/2.4.41 (Ubuntu) -> Apache
+        elif low == "content-type":
+            ctype = value.split(";")[0].strip().lower()
+        elif low == "content-security-policy" and "frame-ancestors" in value.lower():
+            frame_rule = True
+        have.add(low)
+        out.append((name, value))
+    page = ctype in ("text/html", "application/xhtml+xml")
+    if (page or ctype in TYPED) and "x-content-type-options" not in have:
+        out.append(("X-Content-Type-Options", "nosniff"))
+    if page and "referrer-policy" not in have:
+        out.append(("Referrer-Policy", "strict-origin-when-cross-origin"))
+    if page and "x-frame-options" not in have and not frame_rule:
+        out.append(("X-Frame-Options", "SAMEORIGIN"))
+    return out
+
+
 class Proxy:
     """Forwards one request to the origin and streams the answer back."""
 
     def __init__(self, origin: Origin, name: str = "site",
                  on_response: Callable[[dict, str, dict, bytes | None, int, bytes | None], None] | None = None,
                  secret: str | None = None, guard: Callable | None = None,
-                 cache: StaticCache | None = None, cache_seconds: int = DEFAULT_SECONDS):
+                 cache: StaticCache | None = None, cache_seconds: int = DEFAULT_SECONDS, harden: bool = False):
         self.origin = origin
+        self.harden = harden  # add the security headers the site leaves out, drop version banners (harden())
         self.cache, self.cache_seconds = cache, cache_seconds  # static files kept for a few minutes (cache.py)
         self.name = name
         self.secret = secret  # origin lock: sign every request so the site's connector can refuse the rest
@@ -273,6 +309,8 @@ class Proxy:
             if low == "location" and not self.origin.preserve_host:
                 value = self._public_location(value, public_host, environ)
             out.append((name, value))
+        if self.harden:
+            out = harden(out)
         size = resp.getheader("Content-Length")
         no_body = method == "HEAD" or resp.status in (204, 304) or 100 <= resp.status < 200
         if no_body:

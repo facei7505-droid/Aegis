@@ -232,9 +232,10 @@ def check(target: str, timeout: float = 12.0, connect_to: str | None = None, tod
     csp = page.header("content-security-policy")
     if not page.header("x-frame-options") and "frame-ancestors" not in csp:
         add(Finding("low", "Сайт можно встроить в чужую страницу (кликджекинг)", "Нет X-Frame-Options или frame-ancestors.",
-                    "Добавьте X-Frame-Options: SAMEORIGIN."))
+                    "Добавьте X-Frame-Options: SAMEORIGIN. Aegis Щит добавляет его сам."))
     if page.header("x-content-type-options").lower() != "nosniff":
-        add(Finding("low", "Нет X-Content-Type-Options: nosniff", "", "Добавьте этот заголовок на сервере."))
+        add(Finding("low", "Нет X-Content-Type-Options: nosniff", "",
+                    "Добавьте этот заголовок на сервере. Aegis Щит добавляет его сам."))
     if not csp:
         add(Finding("low", "Нет политики безопасности контента (CSP)",
                     "CSP ограничивает, какие скрипты может выполнить страница, и смягчает XSS.",
@@ -252,10 +253,10 @@ def check(target: str, timeout: float = 12.0, connect_to: str | None = None, tod
             add(Finding("medium", f"PHP {php} скоро перестанет получать обновления",
                         f"Поддержка заканчивается {eol:%d.%m.%Y}.", "Запланируйте переход на PHP 8.3 или новее."))
         add(Finding("low", "Сервер сообщает версию PHP", f"X-Powered-By: {page.header('x-powered-by')[:60]}",
-                    "Отключите expose_php в php.ini."))
+                    "Отключите expose_php в php.ini. Aegis Щит скрывает этот заголовок сам."))
     if re.search(r"/\d+\.\d+", result.server):
         add(Finding("low", "Сервер сообщает свою версию", f"Server: {result.server}",
-                    "Скройте версию (server_tokens off в nginx, ServerTokens Prod в Apache)."))
+                    "Скройте версию (server_tokens off в nginx, ServerTokens Prod в Apache). Aegis Щит скрывает её сам."))
 
     result.cms, result.cms_version = detect_cms(page)
     if result.cms_version:

@@ -90,6 +90,8 @@ def register(sub) -> None:
     a.add_argument("--no-verify", action="store_true", help="origin has a self-signed certificate")
     a.add_argument("--rate-limit", type=int, default=300)
     a.add_argument("--login-limit", type=int, default=10)
+    a.add_argument("--no-harden", action="store_true",
+                   help="do not add missing security headers (a site whose pages are embedded on other domains)")
 
     cmds.add_parser("list", help="list protected sites")
     for name, text in (("remove", "stop protecting a site"), ("pause", "stop blocking (keep recording)"),
@@ -182,7 +184,7 @@ def run(args) -> int:
                 aliases.append(f"www.{bare}")
             site = Site(args.domain, args.origin, cms=args.cms, aliases=aliases, client=args.client, plan=args.plan,
                         chats=args.chat, tls_verify=not args.no_verify, rate_limit=args.rate_limit,
-                        login_limit=args.login_limit)
+                        login_limit=args.login_limit, harden=not args.no_harden)
             site = registry.add(site, learn_days=args.learn_days)
         except ValueError as exc:
             print(f"aegis edge: {exc}", file=sys.stderr)
