@@ -1,0 +1,2 @@
+# The demo bundle is compared byte for byte with a fresh build: keep its line endings as committed
+docs/shield/engine/shield.json -text

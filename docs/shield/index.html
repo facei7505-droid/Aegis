@@ -717,8 +717,12 @@ footer a:hover{color:var(--ink)}
     booting = (async () => {
       await loadScript(PYODIDE + "pyodide.js");
       const py = await loadPyodide({indexURL: PYODIDE});
-      const zip = await (await fetch("engine/shield.zip")).arrayBuffer();
-      py.unpackArchive(zip, "zip", {extractDir: "/engine"});
+      const res = await fetch("engine/shield.json");
+      if (!res.ok) throw new Error("bundle " + res.status);
+      for (const [name, text] of Object.entries((await res.json()).files)) {
+        py.FS.mkdirTree("/engine/" + name.split("/").slice(0, -1).join("/"));
+        py.FS.writeFile("/engine/" + name, text);
+      }
       judge = py.runPython("import sys; sys.path.insert(0, '/engine'); import aegis_web; aegis_web.judge");
       judge("warm up ../../etc/passwd ' OR 1=1 -- <img src=x onerror=a> ; id {{7*7}}");  // compile every pattern once
       setEngine("ready", "Движок Щита работает в браузере");

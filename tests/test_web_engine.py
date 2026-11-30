@@ -1,10 +1,9 @@
-"""The landing page's "try to break in" demo runs the shield's detectors in the browser from a zip."""
+"""The landing page's "try to break in" demo runs the shield's detectors in the browser from a bundle."""
 from __future__ import annotations
 
 import json
 import subprocess
 import sys
-import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,7 +19,7 @@ def test_committed_bundle_matches_the_detectors():
 
 
 def test_bundle_runs_on_its_own(tmp_path):
-    zipfile.ZipFile(build_web_engine.OUT).extractall(tmp_path)
+    build_web_engine.unpack(build_web_engine.OUT.read_bytes(), tmp_path)
     code = ("import json, sys, aegis_web as w; "
             "print(json.dumps([json.loads(w.judge(v)) for v in sys.argv[1:]]))")
     values = ["' OR 1=1 --", "<img src=x onerror=alert(1)>", "../../../../etc/passwd",
