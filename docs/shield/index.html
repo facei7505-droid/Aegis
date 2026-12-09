@@ -13,6 +13,9 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#060607">
+<meta property="og:url" content="https://facei7505-droid.github.io/Aegis/shield/">
+<link rel="canonical" href="https://facei7505-droid.github.io/Aegis/shield/">
+<link rel="preload" href="fonts/geologica.woff" as="font" type="font/woff" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 30'%3E%3Cpath d='M13 1.5 24 5.6v8.6c0 7-4.6 12.2-11 14.3C6.6 26.4 2 21.2 2 14.2V5.6L13 1.5Z' fill='%23F2312B'/%3E%3C/svg%3E">
 <style>
 /*
@@ -25,7 +28,7 @@ TYPE    Geologica throughout; Tektur on console readouts; the system monospace o
 @font-face{font-family:"Geologica";src:url("fonts/geologica.woff") format("woff");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Tektur";src:url("fonts/tektur.woff") format("woff");font-weight:400 900;font-display:swap}
 :root{--bg:#060607;--panel:#101012;--panel2:#141417;--line:#222226;--red:#F2312B;--red-hi:#FF5A4C;--red-lo:#5A0D0A;
-  --ink:#F5F5F7;--grey:#8E8E96;--dim:#5F5F67;--ok:#E8E8EC;--wrap:1240px;--gut:clamp(20px,4vw,56px);
+  --ink:#F5F5F7;--grey:#8E8E96;--dim:#7C7C86;--ok:#E8E8EC;--wrap:1240px;--gut:clamp(20px,4vw,56px);
   --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -245,10 +248,52 @@ footer nav{display:flex;flex-wrap:wrap;gap:24px}
 footer a{text-decoration:none}
 footer a:hover{color:var(--ink)}
 
+/* cabinet preview */
+.cab-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(40px,6vw,96px);align-items:center}
+.cab-points{list-style:none;margin:36px 0 0;padding:0;display:grid;gap:22px}
+.cab-points li{padding-left:30px;position:relative;color:var(--grey);font-size:16px}
+.cab-points li b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
+.cab-points li::before{content:"";position:absolute;left:0;top:7px;width:12px;height:12px;border-radius:3px;background:var(--red);box-shadow:0 0 14px rgba(242,49,43,.7)}
+.screen{border-radius:20px;background:#0B0B0D;box-shadow:0 0 0 1px var(--line),0 90px 160px -80px rgba(242,49,43,.6);overflow:hidden}
+.screen-bar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font:500 12.5px/1 var(--mono);color:var(--grey)}
+.screen-bar svg{width:12px;height:14px;flex:none}
+.screen-body{padding:20px}
+.cab-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}
+.cab-top b{font-size:20px;font-weight:650;letter-spacing:-.02em}
+.cab-top span{font-size:13px;color:var(--grey)}
+.cab-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cab-kpis div{background:var(--panel);border-radius:12px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--line)}
+.cab-kpis b{display:block;font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.cab-kpis span{font-size:12px;color:var(--grey)}
+.cab-sites{display:grid;gap:10px;margin-top:10px}
+.cab-site{display:grid;grid-template-columns:minmax(0,1fr) 120px 84px;gap:14px;align-items:center;background:var(--panel);border-radius:12px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--line)}
+.cab-site.on{box-shadow:inset 0 0 0 1px rgba(242,49,43,.45)}
+.cab-site b{display:block;font-size:14.5px;font-weight:600}
+.cab-site small{display:block;font-size:12px;color:var(--grey)}
+.cab-site small i{font-style:normal;color:#3BD671}
+.cab-site small em{font-style:normal;color:#FFB86B}
+.cab-n{font-size:18px;font-weight:600;text-align:right;white-space:nowrap}
+.cab-site .cab-n small{text-align:right;font-family:"Geologica",sans-serif;font-weight:400}
+.cab-kpis div:last-child b{font-size:17px;padding-top:3px}
+.spark{width:120px;height:30px;display:block}
+.spark rect{fill:var(--red)}
+.cab-bill{display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(242,49,43,.1);font-size:13px;color:#FFC9C4}
+.cab-bill u{text-decoration-color:var(--red);text-underline-offset:3px;color:var(--ink)}
+.cab-caption{padding:0 20px 18px;font-size:13.5px;color:var(--dim)}
+.bypass{margin-top:10px;font-size:14px;color:var(--grey)}
+.bypass a{color:var(--ink);text-decoration-color:var(--red);text-underline-offset:3px}
+.dock{display:none}
+@media (max-width:620px){
+  .dock{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;
+    transform:translateY(140%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+  .dock.show{transform:none}
+  .dock .btn{flex:1;box-shadow:0 18px 40px -12px rgba(242,49,43,.8)}
+}
+
 @media (max-width:1000px){
   .menu{display:none}
   .stats{grid-template-columns:1fr 1fr;row-gap:28px}
-  .try-grid,.night-grid,.proof{grid-template-columns:1fr}
+  .try-grid,.night-grid,.proof,.cab-grid{grid-template-columns:1fr}
   .grid3{grid-template-columns:1fr 1fr}
   .steps{grid-template-columns:1fr 1fr;row-gap:44px}
   .plans{grid-template-columns:1fr;max-width:560px}
@@ -268,6 +313,8 @@ footer a:hover{color:var(--ink)}
   .check{flex-direction:column}
   .check input{flex:none;width:100%}
   .probe{font-size:16px}
+  .cab-kpis{grid-template-columns:1fr 1fr}.cab-kpis div:last-child{grid-column:1/-1}
+  .cab-site{grid-template-columns:minmax(0,1fr) auto}.cab-site .spark{display:none}
   .term-bar .url{display:none}
   .cmp-wrap{overflow:visible;box-shadow:none;border-radius:0;margin-top:40px}
   .cmp{min-width:0}
@@ -282,6 +329,7 @@ footer a:hover{color:var(--ink)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"Service","name":"Aegis Щит","serviceType":"Защита сайтов от взлома (WAF)","description":"Защита сайтов на WordPress, 1С-Битрикс и OpenCart: подключение сменой DNS за 15 минут, тревоги в Telegram, кабинет и ежемесячный отчёт.","areaServed":{"@type":"Country","name":"Kazakhstan"},"url":"https://facei7505-droid.github.io/Aegis/shield/","provider":{"@type":"Organization","name":"Aegis","url":"https://github.com/facei7505-droid/Aegis"},"offers":[{"@type":"Offer","name":"Старт","price":"9900","priceCurrency":"KZT"},{"@type":"Offer","name":"Бизнес","price":"19900","priceCurrency":"KZT"},{"@type":"Offer","name":"Студия","price":"79000","priceCurrency":"KZT"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"А если защита сломает мой сайт?","acceptedAnswer":{"@type":"Answer","text":"Первую неделю защита только наблюдает. Потом в Telegram есть команда /pause: блокировки выключаются за секунду, атаки продолжают записываться. На настоящих WordPress и Битриксе обычная работа админа и покупателей прошла без единой ложной блокировки."}},{"@type":"Question","name":"Вы будете видеть данные моих клиентов?","acceptedAnswer":{"@type":"Answer","text":"Сохраняются только сведения об атаках. Пароли, номера карт, телефоны и почта маскируются ещё до записи, через 90 дней всё удаляется. Сервер защиты — в Казахстане, условия хранения фиксируем в договоре."}},{"@type":"Question","name":"Что будет, если ваш сервер упадёт?","acceptedAnswer":{"@type":"Answer","text":"Мы ставим короткое время жизни DNS-записи и держим отдельного сторожа: если что-то случится, трафик за 5 минут вернётся прямо на ваш сайт."}},{"@type":"Question","name":"А от DDoS-атаки защитит?","acceptedAnswer":{"@type":"Answer","text":"От большого потока один сервер не спасёт: он забивается раньше, чем любая программа увидит запрос. Поэтому перед Щитом мы ставим бесплатный облачный WAF. Он принимает удар, а Щит за ним отбивает перебор паролей, ботов и взломы и по-прежнему видит настоящий адрес посетителя."}},{"@type":"Question","name":"Демо на странице — это по-настоящему?","acceptedAnswer":{"@type":"Answer","text":"Да: это тот же код распознавания атак, что работает в Щите, собранный для браузера. Он проверяет только то, что вы вписали, и ничего не отправляет. На сервере к нему добавляется нативный анализатор libinjection, проверка ответов сайта и ограничения по скорости."}},{"@type":"Question","name":"Нужен доступ к хостингу или коду?","acceptedAnswer":{"@type":"Answer","text":"Нет, только смена A-записи домена. Для сайтов на своём сервере дополнительно советуем закрыть прямой доступ к нему — подскажем как."}},{"@type":"Question","name":"А если у меня самописный сайт или свои модули?","acceptedAnswer":{"@type":"Answer","text":"Щит защищает любой сайт: он стоит перед ним и смотрит на запросы, а не на CMS. Если дадите доступ к коду, Aegis проверит и его — найдёт, где данные из запросов попадают в базу, на страницу или в команды сервера, и пришлёт исправления. Каждое исправление проверяется: код запускается, атака повторяется и больше не срабатывает. Что нельзя исправить безопасно автоматически, мы опишем программисту."}},{"@type":"Question","name":"У меня Tilda. Мне это нужно?","acceptedAnswer":{"@type":"Answer","text":"Скорее нет: сервером и обновлениями Tilda занимается сама платформа. Включите двухфакторный вход в аккаунт — это главное."}}]}]</script>
 </head>
 <body>
 
@@ -292,7 +340,7 @@ footer a:hover{color:var(--ink)}
       Aegis Щит
     </a>
     <nav class="menu" aria-label="Разделы">
-      <a href="#try">Попробовать</a><a href="#compare">Сравнение</a><a href="#how">Подключение</a><a href="#prices">Цены</a><a href="#faq">Вопросы</a>
+      <a href="#try">Попробовать</a><a href="#cabinet">Кабинет</a><a href="#compare">Сравнение</a><a href="#how">Подключение</a><a href="#prices">Цены</a><a href="#faq">Вопросы</a>
     </nav>
     <a class="btn btn-red js-contact" href="https://t.me/makakke4">Проверить сайт</a>
   </div>
@@ -337,6 +385,7 @@ footer a:hover{color:var(--ink)}
         <button class="chip good" type="button" data-v="Магазин O'Neill — скидки 20% & доставка">Текст с кавычкой</button>
       </div>
       <p class="fine">На сервере Щит работает ещё и с нативным анализатором libinjection, которого нет в браузере, — там он видит больше.</p>
+      <p class="bypass">Нашли запрос, который проходит, хотя не должен? <a class="js-contact" href="https://t.me/makakke4">Напишите нам</a> — разберём и закроем.</p>
     </div>
     <div class="term">
       <div class="term-bar"><span class="url">romashka.kz/search?q=</span><span class="engine" data-s="idle" role="status"><i></i><span>Движок не загружен</span></span></div>
@@ -387,6 +436,39 @@ footer a:hover{color:var(--ink)}
   </div>
 </section>
 
+<section id="cabinet">
+  <div class="wrap cab-grid">
+    <div>
+      <h2>Всё видно в одном кабинете</h2>
+      <p class="intro">Одна ссылка — и все ваши сайты на одной странице. Не нужно разбираться в логах и настройках.</p>
+      <ul class="cab-points">
+        <li><b>Что с каждым сайтом сейчас</b>Работает ли он, включена ли защита, сколько атак отбито сегодня и за месяц.</li>
+        <li><b>Последние события</b>Когда, что пытались сделать и откуда. Пароли и телефоны в журнале замаскированы.</li>
+        <li><b>Отчёты и счёт</b>PDF-отчёт за любой месяц, счёт на оплату и дата, до которой всё оплачено.</li>
+        <li><b>Для веб-студий</b>Все сайты клиентов в одном кабинете, тревоги в Telegram подключаются одной кнопкой.</li>
+      </ul>
+    </div>
+    <figure class="screen" aria-label="Пример кабинета клиента с условными данными">
+      <div class="screen-bar"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M13 1.5 24 5.6v8.6c0 7-4.6 12.2-11 14.3C6.6 26.4 2 21.2 2 14.2V5.6L13 1.5Z" fill="#F2312B"/></svg>Кабинет · Веб-студия «Пиксель»</div>
+      <div class="screen-body">
+        <div class="cab-top"><b>3 сайта под охраной</b><span>обновлено только что</span></div>
+        <div class="cab-kpis">
+          <div><b class="read">1&nbsp;248</b><span>атак остановлено за 30 дней</span></div>
+          <div><b class="read">186&nbsp;400</b><span>запросов проверено</span></div>
+          <div><b>SQL-инъекции</b><span>чаще всего пытались</span></div>
+        </div>
+        <div class="cab-sites">
+          <div class="cab-site on"><div><b>romashka.kz</b><small>Защита включена · <i>работает</i></small></div><svg class="spark" data-seed="7" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"></svg><div class="cab-n read">612<small>за 30 дней</small></div></div>
+          <div class="cab-site on"><div><b>dental-plus.kz</b><small>Защита включена · <i>работает</i></small></div><svg class="spark" data-seed="3" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"></svg><div class="cab-n read">574<small>за 30 дней</small></div></div>
+          <div class="cab-site"><div><b>avto-shym.kz</b><small><em>Обучение: ещё 5 дней</em> · <i>работает</i></small></div><svg class="spark" data-seed="11" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"></svg><div class="cab-n read">62<small>записано</small></div></div>
+        </div>
+        <div class="cab-bill"><span>Оплачено до 14 января · тариф «Студия»</span><u>Счёт на оплату</u></div>
+      </div>
+      <figcaption class="cab-caption">Пример кабинета с условными цифрами.</figcaption>
+    </figure>
+  </div>
+</section>
+
 <section id="compare">
   <div class="wrap">
     <h2>Чем Щит отличается от бесплатных вариантов</h2>
@@ -400,6 +482,7 @@ footer a:hover{color:var(--ink)}
           <tr><th scope="row">Новые правила</th><td class="us"><span class="y">Сразу</span></td><td>Урезанный набор</td><td>С задержкой 30 дней</td></tr>
           <tr><th scope="row">Видит ошибку базы в ответе сайта и закрывает поле</th><td class="us"><span class="y">Да</span></td><td><span class="n">Нет</span></td><td><span class="n">Нет</span></td></tr>
           <tr><th scope="row">Закрывает обход через IP сервера</th><td class="us"><span class="y">Модуль для CMS</span></td><td>Настраивается вручную</td><td><span class="n">Нет</span></td></tr>
+          <tr><th scope="row">Находит и исправляет дыры в коде темы и модулей</th><td class="us"><span class="y">По запросу: PHP и Python, каждое исправление проверено</span></td><td><span class="n">Нет</span></td><td><span class="n">Нет</span></td></tr>
           <tr><th scope="row">Тревоги в Telegram, отчёт на русском</th><td class="us"><span class="y">Да</span></td><td><span class="n">Нет</span></td><td>Письма на английском</td></tr>
           <tr><th scope="row">Все сайты, отчёты и счёт в одном кабинете</th><td class="us"><span class="y">Да, по одной ссылке</span></td><td>Панель для специалиста</td><td>В каждой админке отдельно</td></tr>
           <tr><th scope="row">Объёмный DDoS</th><td class="us">Вместе с облачным WAF</td><td><span class="y">Да</span></td><td><span class="n">Нет</span></td></tr>
@@ -423,6 +506,9 @@ footer a:hover{color:var(--ink)}
       <div><svg class="ico" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 3 24 7v7c0 6-4 10-10 12C8 24 4 20 4 14V7Z"/></svg><h3>Режим осады</h3><p>Сайт заваливают боты? Люди проходят проверку браузера за 1–4 секунды, боты — нет. Без капчи, оплата и 1С работают.</p></div>
       <div><svg class="ico" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="8" r="3"/><circle cx="21" cy="8" r="3"/><circle cx="14" cy="21" r="3"/><path d="M10 8h8M9 10l4 8M19 10l-4 8"/></svg><h3>Общий иммунитет</h3><p>Адрес, пойманный на одном сайте, сразу закрыт на всех сайтах под охраной.</p></div>
       <div><svg class="ico" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 14h6l3-7 6 14 3-7h6"/></svg><h3>Не подведёт при аварии</h3><p>Если наш сервер упадёт, сторож за 5 минут переключит трафик прямо на ваш сайт.</p></div>
+      <div><svg class="ico" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m9 8-6 6 6 6M19 8l6 6-6 6M16 5l-4 18"/></svg><h3>Чинит код, а не только закрывает</h3><p>Дадите доступ к коду темы или модулей — найдём, где данные из запроса попадают в базу или на страницу, и пришлём исправления. Каждое проверено повтором атаки.</p></div>
+      <div><svg class="ico" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 22V10M11 22V6M18 22v-8M25 22V3"/></svg><h3>Учится на вашем сайте</h3><p>За неделю наблюдения Щит запоминает, какие поля всегда приходят числами, и потом закрывает в них атаки без кавычек, которые в поиске выглядели бы обычным текстом.</p></div>
+      <div><svg class="ico" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="5" width="20" height="18" rx="2"/><path d="M4 10h20M9 15h10M9 19h6"/></svg><h3>Закрывает мелкие замечания</h3><p>Нет защиты от встраивания в чужую страницу, сервер показывает версию PHP или Битрикса — Щит добавляет нужные заголовки и скрывает версии, ничего не меняя на сайте.</p></div>
     </div>
   </div>
 </section>
@@ -517,6 +603,7 @@ footer a:hover{color:var(--ink)}
       <details><summary>А от DDoS-атаки защитит?</summary><p>От большого потока один сервер не спасёт: он забивается раньше, чем любая программа увидит запрос. Поэтому перед Щитом мы ставим бесплатный облачный WAF. Он принимает удар, а Щит за ним отбивает перебор паролей, ботов и взломы и по-прежнему видит настоящий адрес посетителя.</p></details>
       <details><summary>Демо на странице — это по-настоящему?</summary><p>Да: это тот же код распознавания атак, что работает в Щите, собранный для браузера. Он проверяет только то, что вы вписали, и ничего не отправляет. На сервере к нему добавляется нативный анализатор libinjection, проверка ответов сайта и ограничения по скорости.</p></details>
       <details><summary>Нужен доступ к хостингу или коду?</summary><p>Нет, только смена A-записи домена. Для сайтов на своём сервере дополнительно советуем закрыть прямой доступ к нему — подскажем как.</p></details>
+      <details><summary>А если у меня самописный сайт или свои модули?</summary><p>Щит защищает любой сайт: он стоит перед ним и смотрит на запросы, а не на CMS. Если дадите доступ к коду, Aegis проверит и его — найдёт, где данные из запросов попадают в базу, на страницу или в команды сервера, и пришлёт исправления. Каждое исправление проверяется: код запускается, атака повторяется и больше не срабатывает. Что нельзя исправить безопасно автоматически, мы опишем программисту.</p></details>
       <details><summary>У меня Tilda. Мне это нужно?</summary><p>Скорее нет: сервером и обновлениями Tilda занимается сама платформа. Включите двухфакторный вход в аккаунт — это главное.</p></details>
     </div>
   </div>
@@ -541,6 +628,8 @@ footer a:hover{color:var(--ink)}
     </footer>
   </div>
 </div>
+
+<div class="dock" aria-hidden="true"><a class="btn btn-red js-contact" href="https://t.me/makakke4" tabindex="-1">Бесплатно проверить сайт</a></div>
 
 <script>
 {
@@ -757,6 +846,25 @@ footer a:hover{color:var(--ink)}
   if (saver) run.hidden = false;
   else new IntersectionObserver((seen, io) => { if (seen.some((e) => e.isIntersecting)) { io.disconnect(); boot(); } },
     {rootMargin: "600px 0px"}).observe(document.getElementById("try"));
+
+  /* ---------- the cabinet preview: thirty days of stopped attacks per site ---------- */
+  for (const svg of document.querySelectorAll(".spark[data-seed]")) {
+    let x = +svg.dataset.seed;
+    const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+    const days = Array.from({length: 30}, (_, i) => 4 + rnd() * 16 + (i > 18 && i < 23 ? 14 * rnd() : 0));
+    const peak = Math.max(...days);
+    svg.innerHTML = days.map((v, i) => {
+      const h = Math.max(1.5, 28 * v / peak);
+      return `<rect x="${i * 4}" y="${30 - h}" width="2.6" height="${h}" rx=".6"/>`;
+    }).join("");
+  }
+
+  /* ---------- phones: a check button once the first screen is gone, hidden near the form ---------- */
+  const dock = document.querySelector(".dock");
+  let pastHero = false, nearForm = false;
+  const place = () => dock.classList.toggle("show", pastHero && !nearForm);
+  new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting; place(); }).observe(document.querySelector(".hero"));
+  new IntersectionObserver(([e]) => { nearForm = e.isIntersecting; place(); }).observe(document.querySelector(".call"));
 
   /* ---------- the free check: copy a ready message, then open the chat ---------- */
   const form = document.querySelector(".check"), done = document.querySelector(".check-done");
