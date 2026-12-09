@@ -10,6 +10,7 @@ its owner is a client, and the result is something to show them.
 """
 from __future__ import annotations
 
+import contextvars
 import http.client
 import io
 import re
@@ -81,6 +82,11 @@ class Page:
         return [v for k, v in self.headers if k.lower() == "set-cookie"]
 
 
+# How connections are opened during one check. The website's check (edge/webapi.py) passes one that refuses
+# private addresses, so a visitor cannot point it at the server's own network.
+_CONNECT: contextvars.ContextVar = contextvars.ContextVar("aegis_check_connect", default=socket.create_connection)
+
+
 def fetch(url: str, timeout: float = 12.0, verify: bool = True, connect_to: str | None = None) -> Page:
     """One GET, no redirects followed. `connect_to` sends it to another address (tests, origins)."""
     parts = urlsplit(url)
@@ -93,7 +99,7 @@ def fetch(url: str, timeout: float = 12.0, verify: bool = True, connect_to: str 
         ctx = ssl.create_default_context()
         if not verify:
             ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
-        raw = socket.create_connection((address, port), timeout)
+        raw = _CONNECT.get()((address, port), timeout)
         try:
             sock = ctx.wrap_socket(raw, server_hostname=host)
         except ssl.SSLCertVerificationError as exc:
@@ -107,7 +113,8 @@ def fetch(url: str, timeout: float = 12.0, verify: bool = True, connect_to: str 
         conn = http.client.HTTPSConnection(host, port, timeout=timeout)
         conn.sock = sock
     else:
-        conn = http.client.HTTPConnection(address, port, timeout=timeout)
+        conn = http.client.HTTPConnection(host, port, timeout=timeout)
+        conn.sock = _CONNECT.get()((address, port), timeout)
     try:
         conn.request("GET", target, headers={"Host": parts.netloc, "User-Agent": UA, "Accept": "text/html,*/*",
                                              "Accept-Language": "ru,kk;q=0.9,en;q=0.8"})
@@ -167,7 +174,17 @@ def php_version(page: Page) -> str:
     return f"{m.group(1)}.{m.group(2)}" if m else ""
 
 
-def check(target: str, timeout: float = 12.0, connect_to: str | None = None, today: date | None = None) -> Result:
+def check(target: str, timeout: float = 12.0, connect_to: str | None = None, today: date | None = None,
+          connect=None) -> Result:
+    """The passive check of one site. `connect` replaces socket.create_connection for its requests."""
+    token = _CONNECT.set(connect or socket.create_connection)
+    try:
+        return _check(target, timeout, connect_to, today)
+    finally:
+        _CONNECT.reset(token)
+
+
+def _check(target: str, timeout: float, connect_to: str | None, today: date | None) -> Result:
     today = today or date.today()
     if "://" in target:
         domain, start = normalize_domain(urlsplit(target).hostname or ""), target

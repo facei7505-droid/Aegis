@@ -2,6 +2,7 @@
 #   cp deploy/.env.example deploy/.env   (set ACME_EMAIL)
 #   docker compose -f deploy/docker-compose.yml up -d --build
 #   docker compose -f deploy/docker-compose.yml exec aegis aegis edge init --telegram-token ... --owner-chat ...
+name: aegis
 services:
   aegis:
     build:

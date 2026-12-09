@@ -1,0 +1,9 @@
+# The image needs only the package, its metadata and the website (see deploy/Dockerfile).
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!aegis/
+!docs/shield/
+**/__pycache__
+**/*.pyc

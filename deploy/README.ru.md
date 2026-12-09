@@ -16,29 +16,44 @@
 - **Telegram-бот**: создайте его у @BotFather и сохраните токен.
 - **Почта** для Let's Encrypt.
 
-## 1. Сервер (10 минут)
+## 1. Сервер (15 минут)
+
+Где купить сервер, сколько он стоит и почему всё на одном VPS в Казахстане — [HOSTING.ru.md](HOSTING.ru.md).
+Установка — одна команда на свежем Ubuntu 22.04/24.04:
+
+```bash
+export AEGIS_TELEGRAM_TOKEN='123456:ABC...'          # от @BotFather; так токен не попадёт в историю команд
+curl -fsSL https://raw.githubusercontent.com/facei7505-droid/Aegis/main/deploy/install.sh \
+  | sudo -E bash -s -- --email ваша@почта --contact @ваш_telegram --landing shield.kz --panel panel.shield.kz
+```
+
+Скрипт ставит Docker, открывает только SSH, 80 и 443, включает автообновления безопасности, запускает Caddy и
+Aegis, каждый день сохраняет данные в `/var/backups/aegis` и добавляет на сервер команду `aegis`. Запустите его
+ещё раз — он обновит код и перезапустит сервис, настройки останутся. `--landing` и `--panel` необязательны:
+это сайт компании и кабинет клиентов на этом же сервере.
+
+<details><summary>Вручную, без скрипта</summary>
 
 ```bash
 sudo apt update && sudo apt install -y docker.io docker-compose-v2 git
 git clone https://github.com/facei7505-droid/Aegis.git && cd Aegis
 cp deploy/.env.example deploy/.env && nano deploy/.env      # ACME_EMAIL=ваша@почта
 sudo docker compose -f deploy/docker-compose.yml up -d --build
-```
-
-Порты 80 и 443 должны быть открыты в панели хостинга.
-
-## 2. Настройка и Telegram
-
-```bash
 alias aegis='sudo docker compose -f deploy/docker-compose.yml exec aegis aegis'
 aegis edge init --telegram-token 123456:ABC... --server-ip <IP этого сервера> --contact "@ваш_telegram"
 sudo docker compose -f deploy/docker-compose.yml restart aegis
 ```
 
-Напишите своему боту `/id`: он ответит номером чата. Добавьте этот номер как владельца:
+Порты 80 и 443 должны быть открыты в панели хостинга.
+</details>
+
+## 2. Настройка и Telegram
+
+Скрипт уже записал токен, IP сервера и контакт. Напишите своему боту `/id`: он ответит номером чата.
+Добавьте этот номер как владельца:
 
 ```bash
-aegis edge init --owner-chat <номер> && sudo docker compose -f deploy/docker-compose.yml restart aegis
+aegis edge init --owner-chat <номер> && sudo docker compose -f /opt/aegis/deploy/docker-compose.yml restart aegis
 ```
 
 Теперь бот отвечает вам на `/help`.
@@ -50,7 +65,7 @@ aegis edge init --owner-chat <номер> && sudo docker compose -f deploy/docke
 aegis edge init --panel-host panel.shield.kz --bot-username имя_вашего_бота --signup approve
 aegis edge seller --name "ИП Фамилия И. О." --iin <ИИН> --iban <ИИК> --bank "<банк>" --bik <БИК> --kbe 19 \
   --payment-note "Как оплатить: ..."
-sudo docker compose -f deploy/docker-compose.yml restart aegis
+sudo docker compose -f /opt/aegis/deploy/docker-compose.yml restart aegis
 ```
 
 - `--signup approve`: на `https://panel.shield.kz` появится форма «Подключить защиту». Вам приходит заявка в
@@ -172,7 +187,7 @@ pip install aegis-selfheal && aegis edge watchdog --config failover.json
 | --- | --- |
 | «Сайт временно недоступен» (502) | `aegis edge origin-test shop.kz`. Возможно, хостинг клиента сменил IP: удалите сайт и добавьте заново с новым `--origin`. |
 | Что-то на сайте перестало работать | `/pause shop.kz` в Telegram. Код инцидента виден на странице блокировки и в тревоге; найдите его в `logs/shop.kz.incidents.jsonl`. |
-| Сертификат не выпускается | DNS ещё не указывает на сервер, или закрыты порты 80/443. Логи: `docker compose -f deploy/docker-compose.yml logs caddy`. |
+| Сертификат не выпускается | DNS ещё не указывает на сервер, или закрыты порты 80/443. Логи: `docker compose -f /opt/aegis/deploy/docker-compose.yml logs caddy`. |
 | В логах сайта IP защиты, а не посетителей | Адрес посетителя передаётся в `X-Forwarded-For` и `X-Real-IP`. Включите доверие этим заголовкам в CMS: в WordPress — плагином для реального IP, в Битриксе — в настройках модуля «Проактивная защита». |
 | Нужно срочно отключить защиту совсем | Верните A-записи клиента на IP его сервера: через 5 минут (TTL 300) трафик пойдёт мимо Aegis. |
 

@@ -298,7 +298,8 @@ class Panel:
             return None, "Домен указывает на внутренний адрес. Такой сайт подключить нельзя."
         return ip, ""
 
-    def submit(self, domain: str, cms: str, plan: str, contact: str, name: str, visitor: str = "") -> tuple[dict | None, str]:
+    def submit(self, domain: str, cms: str, plan: str, contact: str, name: str, visitor: str = "",
+               source: str = "") -> tuple[dict | None, str]:
         """A new connection request (the form, or a test). Returns (request, "") or (None, why not)."""
         try:
             domain = normalize_domain(domain)
@@ -338,7 +339,8 @@ class Panel:
             self.approve(domain)
         else:
             self._tell_owner(f"Новая заявка на защиту: <b>{e(domain)}</b> ({e(CMS[cms])}, тариф «{e(PLANS[plan])}»)\n"
-                             f"Сервер сайта сейчас: {e(origin)}\nКлиент: {e(request['name'])}, {e(contact)}\n"
+                             + (f"Откуда: {e(source)}\n" if source else "")
+                             + f"Сервер сайта сейчас: {e(origin)}\nКлиент: {e(request['name'])}, {e(contact)}\n"
                              f"Подключить: /approve {e(domain)}\nОтказать: /reject {e(domain)}")
         return {**request, "token": token}, ""
 

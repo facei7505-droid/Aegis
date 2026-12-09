@@ -237,11 +237,40 @@ h1{font-weight:650;font-size:clamp(50px,8.6vw,132px);line-height:.92;letter-spac
 .call::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,var(--bg) 0%,rgba(6,6,7,.2) 45%,rgba(6,6,7,.6) 100%)}
 .call .wrap{padding-block:clamp(120px,16vw,220px) 40px}
 .check{display:flex;gap:10px;margin-top:40px;max-width:620px}
-.check input{flex:1 1 auto;height:56px;border-radius:999px;border:0;padding:0 24px;font:400 17px "Geologica",sans-serif;background:rgba(255,255,255,.07);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);backdrop-filter:blur(10px)}
-.check input::placeholder{color:#7A7A82}
-.check input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--red)}
+.check input,.lead input{flex:1 1 auto;height:56px;border-radius:999px;border:0;padding:0 24px;font:400 17px "Geologica",sans-serif;background:rgba(255,255,255,.07);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);backdrop-filter:blur(10px)}
+.check input::placeholder,.lead input::placeholder{color:#7A7A82}
+.check input:focus,.lead input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--red)}
 .check .btn{min-height:56px}
+.check-note{margin-top:14px;max-width:40em;font-size:14.5px;color:var(--dim)}
+.check[aria-busy] .btn{opacity:.75;cursor:progress}
 .check-done{margin-top:14px;min-height:24px;font-size:15px;color:#FFB3AC}
+.report{margin-top:30px;max-width:780px;padding:clamp(22px,3vw,36px);border-radius:24px;background:rgba(16,16,18,.84);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);backdrop-filter:blur(14px)}
+.rep-top{display:flex;align-items:center;gap:clamp(16px,2.4vw,26px)}
+.rep-grade{flex:none;display:grid;place-items:center;width:clamp(68px,8vw,88px);aspect-ratio:1;border-radius:50%;
+  font-size:clamp(36px,4.4vw,46px);font-weight:700;line-height:1;color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}
+.report[data-g="C"] .rep-grade,.report[data-g="D"] .rep-grade{color:var(--red-hi);box-shadow:inset 0 0 0 3px var(--red-hi)}
+.report[data-g="F"] .rep-grade{color:#fff;background:var(--red);box-shadow:none}
+.rep-site{margin:0;font-size:clamp(22px,2.8vw,30px);font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.rep-meta{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0;padding:0;list-style:none;font-size:14.5px;color:var(--grey)}
+.rep-list{list-style:none;margin:26px 0 0;padding:0}
+.rep-list li{position:relative;padding:16px 0 16px 22px;border-top:1px solid var(--line)}
+.rep-list li::before{content:"";position:absolute;left:0;top:19px;bottom:19px;width:3px;border-radius:2px;background:var(--line)}
+.rep-list li[data-s="high"]::before{background:var(--red-hi);box-shadow:0 0 10px rgba(255,90,76,.6)}
+.rep-list li[data-s="medium"]::before{background:rgba(242,49,43,.55)}
+.rep-list li[data-s="ok"]::before{background:var(--ok)}
+.rep-list .sev{display:block;margin-bottom:2px;font-size:13px;color:var(--grey)}
+.rep-list li[data-s="high"] .sev{color:var(--red-hi)}
+.rep-list b{display:block;font-size:17px;font-weight:600;line-height:1.4}
+.rep-list p{margin:6px 0 0;font-size:15px;line-height:1.55;color:var(--grey)}
+.rep-list .fix{color:var(--ink)}
+.rep-list .ours{display:inline-block;margin-top:8px;font-size:13px;color:var(--red-hi)}
+.lead{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;padding-top:24px;border-top:1px solid var(--line)}
+.lead label{flex:1 0 100%;font-size:16px}
+.lead input{flex:1 1 240px}
+.lead .btn{min-height:56px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.lead-done{margin:0;padding-top:24px;border-top:1px solid var(--line);font-size:16px}
 .check-done a{color:var(--ink);text-underline-offset:3px}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-top:clamp(96px,12vw,160px);padding-top:24px;border-top:1px solid rgba(255,255,255,.1);font-size:14px;color:var(--grey)}
 footer nav{display:flex;flex-wrap:wrap;gap:24px}
@@ -310,8 +339,8 @@ footer a:hover{color:var(--ink)}
   .log li{grid-template-columns:46px 1fr;font-size:14.5px}
   .results li{grid-template-columns:104px 1fr}
   .results b{font-size:30px}
-  .check{flex-direction:column}
-  .check input{flex:none;width:100%}
+  .check,.lead{flex-direction:column}
+  .check input,.lead input{flex:none;width:100%}
   .probe{font-size:16px}
   .cab-kpis{grid-template-columns:1fr 1fr}.cab-kpis div:last-child{grid-column:1/-1}
   .cab-site{grid-template-columns:minmax(0,1fr) auto}.cab-site .spark{display:none}
@@ -615,13 +644,27 @@ footer a:hover{color:var(--ink)}
   <div class="grain" aria-hidden="true"></div>
   <div class="wrap">
     <h2>Узнайте, что видно о вашем сайте снаружи</h2>
-    <p class="intro">Напишите адрес — бесплатно пришлём короткий отчёт: что видно любому посетителю и что исправить первым.</p>
+    <p class="intro">Напишите адрес — покажем, что видно о сайте любому посетителю и что исправить первым. Бесплатно и без регистрации.</p>
     <form class="check" action="https://t.me/makakke4" target="_blank">
       <label class="sr" for="site">Адрес сайта</label>
       <input id="site" name="site" type="text" inputmode="url" autocomplete="url" placeholder="romashka.kz" required>
-      <button class="btn btn-red" type="submit"><svg class="tg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.4 3.6 2.9 10.8c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.1.9.8.9.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.8c.3-1.3-.5-1.9-1.5-1.5ZM8.9 13.5l9-5.7c.4-.3.8-.1.5.2l-7.7 7-.3 3.2-1.5-4.7Z"/></svg>Получить отчёт</button>
+      <button class="btn btn-red" type="submit">Проверить сайт</button>
     </form>
-    <p class="check-done" role="status"></p>
+    <p class="check-note">Смотрим только то, что открывает любой посетитель: главную страницу, страницу входа и переход с http на https. Никаких атак и перебора файлов.</p>
+    <p class="check-done" role="status" aria-live="polite"></p>
+    <section class="report" aria-labelledby="rep-site" hidden>
+      <div class="rep-top">
+        <div class="rep-grade read" aria-hidden="true"></div>
+        <div><h3 class="rep-site" id="rep-site"></h3><ul class="rep-meta"></ul></div>
+      </div>
+      <ul class="rep-list"></ul>
+      <form class="lead">
+        <label for="contact">Оставьте Telegram или телефон — пришлём, как закрыть найденное, и подключим защиту.</label>
+        <input id="contact" name="contact" type="text" autocomplete="tel" placeholder="@telegram или телефон" maxlength="80" required>
+        <input class="hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn btn-red" type="submit">Отправить</button>
+      </form>
+    </section>
     <footer>
       <span>Aegis Щит — защита сайтов для бизнеса в Казахстане</span>
       <nav aria-label="Ссылки"><a class="js-contact" href="https://t.me/makakke4">Telegram</a><a href="https://github.com/facei7505-droid/Aegis">Открытый код</a><a href="https://github.com/facei7505-droid/Aegis/blob/main/SECURITY.md">Безопасность</a></nav>
@@ -866,18 +909,101 @@ footer a:hover{color:var(--ink)}
   new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting; place(); }).observe(document.querySelector(".hero"));
   new IntersectionObserver(([e]) => { nearForm = e.isIntersecting; place(); }).observe(document.querySelector(".call"));
 
-  /* ---------- the free check: copy a ready message, then open the chat ---------- */
+  /* ---------- the free check: run on our server, show the report, take a contact ----------
+     The edge serves this page with /api/ beside it. A copy hosted elsewhere (GitHub Pages) needs the edge's
+     address here, e.g. "https://shield.kz"; until then, and whenever the server cannot be reached, the form
+     falls back to a ready message for Telegram. */
+  const CHECK_API = "";
+  const API = CHECK_API;
   const form = document.querySelector(".check"), done = document.querySelector(".check-done");
+  const report = document.querySelector(".report"), lead = report.querySelector(".lead");
+  const STEPS = ["Открываем главную страницу…", "Смотрим сертификат и переход с http…", "Ищем страницу входа в админку…", "Собираем отчёт…"];
+  const SEV = {high: "Важно", medium: "Стоит исправить", low: "Мелочь", ok: "В порядке"};
+  const ORDER = {high: 0, medium: 1, low: 2, ok: 3};
+  const days = (n) => n + " " + (n % 10 === 1 && n % 100 !== 11 ? "день" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "дня" : "дней");
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  let last = null;
+
+  const post = async (path, body) => {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 35000);
+    try {
+      const res = await fetch(API + path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body), signal: ctl.signal});
+      return [res.status, await res.json().catch(() => ({}))];
+    } finally { clearTimeout(t); }
+  };
+  const telegram = (text, where) => {   // when our server cannot be reached: a ready message and the chat
+    navigator.clipboard?.writeText(text).catch(() => {});
+    where.textContent = "Проверим вручную: сообщение с адресом скопировано — отправьте его нам в Telegram, пришлём отчёт. ";
+    const a = el("a", "", "Открыть Telegram");
+    a.href = link; a.target = "_blank"; a.rel = "noopener";
+    where.append(a);
+  };
+
+  function showReport(r) {
+    last = r;
+    report.dataset.g = r.grade;
+    report.querySelector(".rep-grade").textContent = r.grade;
+    report.querySelector(".rep-site").textContent = r.target;
+    const meta = report.querySelector(".rep-meta");
+    meta.replaceChildren(el("li", "", "Оценка " + r.grade + ", " + r.score + " из 100"));
+    if (r.cms) meta.append(el("li", "", r.cms + (r.cms_version ? " " + r.cms_version : "")));
+    if (r.cert_days != null) meta.append(el("li", "", r.cert_days >= 0 ? "Сертификат ещё " + days(r.cert_days) : "Сертификат просрочен"));
+    const list = report.querySelector(".rep-list");
+    list.replaceChildren(...[...r.findings].sort((a, b) => ORDER[a.severity] - ORDER[b.severity]).map((f) => {
+      const li = el("li");
+      li.dataset.s = f.severity;
+      li.append(el("span", "sev", SEV[f.severity] || ""), el("b", "", f.title));
+      if (f.detail) li.append(el("p", "", f.detail));
+      if (f.fix) li.append(el("p", "fix", f.fix.replace(/\s*Aegis Щит [^.]*\.$/, "")));
+      if (f.shield) li.append(el("span", "ours", "Щит закрывает это сам, без правок на сайте"));
+      return li;
+    }));
+    report.hidden = false;
+    report.scrollIntoView({behavior: still ? "auto" : "smooth", block: "nearest"});
+  }
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const site = form.site.value.trim();
-    let copied = false;
-    try { await navigator.clipboard.writeText("Здравствуйте! Проверьте, пожалуйста, мой сайт: " + site); copied = true; } catch (_) {}
-    window.open(link, "_blank", "noopener");
-    done.textContent = copied ? "Сообщение с адресом скопировано — вставьте его в чат. " : "Напишите в чат адрес сайта: " + site + ". ";
-    const a = document.createElement("a");
-    a.href = link; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Открыть Telegram";
-    done.append(a);
+    if (!site || form.hasAttribute("aria-busy")) return;
+    form.setAttribute("aria-busy", "true");
+    report.hidden = true;
+    let step = 0;
+    done.textContent = STEPS[0];
+    const timer = setInterval(() => { step = Math.min(step + 1, STEPS.length - 1); done.textContent = STEPS[step]; }, 2200);
+    try {
+      const [status, data] = await post("/api/check", {domain: site});
+      if (status >= 500 || !("ok" in data)) throw new Error(String(status));
+      if (data.result && !data.result.error) { done.textContent = ""; showReport(data.result); }
+      else done.textContent = data.error || (data.result && data.result.error) || "Не получилось проверить сайт.";
+    } catch (_) {
+      telegram("Здравствуйте! Проверьте, пожалуйста, мой сайт: " + site, done);
+    } finally {
+      clearInterval(timer);
+      form.removeAttribute("aria-busy");
+    }
+  });
+
+  lead.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const contact = lead.contact.value.trim(), domain = last ? last.target : form.site.value.trim();
+    const button = lead.querySelector("button");
+    button.disabled = true;
+    const note = el("p", "lead-done");
+    try {
+      const [status, data] = await post("/api/lead", {domain, contact, grade: last ? last.grade : "", cms: last ? last.cms : "",
+                                                      website: lead.website.value});
+      if (status === 200 && data.ok) {
+        note.textContent = "Заявка отправлена. Напишем вам, как только посмотрим сайт. ";
+        if (data.status) { const a = el("a", "", "Следить за заявкой"); a.href = data.status; note.append(a); }
+        return lead.replaceWith(note);
+      }
+      if (status < 500 && data.error) { note.textContent = data.error; return lead.replaceWith(note); }
+      throw new Error(String(status));
+    } catch (_) {
+      telegram("Здравствуйте! Хочу подключить защиту для " + domain + ". Мой контакт: " + contact, note);
+      lead.replaceWith(note);
+    } finally { button.disabled = false; }
   });
 
   /* ---------- one night, 23:47 to 07:00, in about nine seconds ---------- */

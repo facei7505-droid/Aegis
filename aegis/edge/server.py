@@ -48,6 +48,10 @@ class Settings:
     bot_username: str = ""                                 # the Telegram bot, for "get alerts" links in the cabinet
     seller: dict = field(default_factory=dict)             # invoice details: name, iin, iban, bank, bik, kbe, address
     payment_note: str = ""                                 # how to pay, printed on invoices ("Kaspi: ...")
+    landing_host: str = ""                                 # your website, served by the edge: shield.kz
+    landing_dir: str = ""                                  # its files (default: /app/site in the image, docs/shield)
+    site_origins: list[str] = field(default_factory=lambda: ["https://facei7505-droid.github.io"])
+    # ^ other addresses of the website that may call /api/check and /api/lead from the browser
 
     @classmethod
     def load(cls, path: Path) -> "Settings":
@@ -78,8 +82,11 @@ class Edge:
         self.gateway = Gateway([], log_dir=str(self.home / "logs"), cache_bytes=max(0, self.settings.cache_mb) << 20)
         self.gateway.tls_names = self.knows
         from .panel import Panel
+        from .webapi import Website
         self.panel = Panel(self)
-        self.gateway.panel = self.panel
+        self.website = Website(self)
+        self.gateway.panel = lambda environ, start_response: (self.website(environ, start_response)
+                                                              or self.panel(environ, start_response))
         self.gateway.on_incident.append(lambda spec, inc: self.stats.incident(spec.name, inc))
         if self.settings.intel:
             from ..shield.intel import Blocklist
@@ -95,7 +102,7 @@ class Edge:
 
     # ------------------------------------------------------------ sites --
     def knows(self, domain: str) -> bool:
-        if domain and domain == self.settings.panel_host:
+        if domain and domain in self.website.hosts():
             return True
         return any(domain in s.hosts() for s in self.sites.values())
 

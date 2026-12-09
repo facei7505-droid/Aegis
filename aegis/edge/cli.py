@@ -66,7 +66,8 @@ def register(sub) -> None:
     cmds = edge.add_subparsers(dest="edge_command", required=True)
 
     i = cmds.add_parser("init", help="create the data folder and settings")
-    i.add_argument("--telegram-token", default="")
+    i.add_argument("--telegram-token", default=os.environ.get("AEGIS_TELEGRAM_TOKEN", ""),
+                   help="from @BotFather (or $AEGIS_TELEGRAM_TOKEN, which keeps it out of the shell history)")
     i.add_argument("--owner-chat", type=int, action="append", default=[])
     i.add_argument("--server-ip", default="")
     i.add_argument("--contact", default="", help="shown to clients in reports (@telegram or phone)")
@@ -76,6 +77,9 @@ def register(sub) -> None:
     i.add_argument("--signup", default="", choices=["", "off", "approve", "auto"],
                    help="self-service connection page: approve = you confirm each request in Telegram")
     i.add_argument("--bot-username", default="", help="the Telegram bot's @name, for links in the cabinet")
+    i.add_argument("--landing-host", default="", help="your website, served by this server (e.g. shield.kz)")
+    i.add_argument("--site-origin", action="append", default=[],
+                   help="another address of your website allowed to call /api/check (e.g. https://you.github.io)")
 
     a = cmds.add_parser("add", help="protect a site")
     a.add_argument("domain")
@@ -162,17 +166,21 @@ def run(args) -> int:
         (home / "stats").mkdir(exist_ok=True)
         settings = Settings.load(home / "settings.json")
         for key in ("telegram_token", "server_ip", "contact", "brand", "edge_domain", "panel_host", "signup",
-                    "bot_username"):
+                    "bot_username", "landing_host"):
             value = getattr(args, key)
             if value:
                 setattr(settings, key, value)
         settings.owner_chats = sorted(set(settings.owner_chats) | set(args.owner_chat))
+        settings.site_origins = list(dict.fromkeys([*settings.site_origins, *(o.rstrip("/") for o in args.site_origin)]))
         settings.save(home / "settings.json")
         if not registry.path.exists():
             registry.save([])
         print(f"Aegis Edge: {home}")
         print("  settings.json  " + ("Telegram подключён" if settings.telegram_token else
                                      "без Telegram (добавьте --telegram-token от @BotFather)"))
+        if settings.landing_host:
+            print(f"  сайт компании  https://{settings.landing_host} (A-записи {settings.landing_host} и "
+                  f"www.{settings.landing_host} → {settings.server_ip or 'IP этого сервера'}); проверка и заявки — /api/")
         print("Дальше: aegis edge add shop.kz --origin <IP сервера сайта> --cms wordpress")
         return 0
 

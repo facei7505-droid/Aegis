@@ -3,6 +3,36 @@
 Each section is the release notes for its tag. The major tag (`v1`) used by the GitHub Action points
 at the latest `v1.x.y`.
 
+## v1.7.0
+
+The backend goes on one server in Kazakhstan: the company website, the free check and requests from it run on
+the edge itself, installed by one command.
+
+- **The website on the edge.** `aegis edge init --landing-host shield.kz` serves the landing (baked into the
+  image from `docs/shield`) on `shield.kz`, redirects `www.` to it, and gets its certificate through the same
+  on-demand TLS as client sites. Hidden files and anything outside the folder are never served.
+- **The free check runs live.** `POST /api/check` on the website or panel host runs the passive check
+  (`aegis check`): ordinary GET requests to the home page, the CMS login page and plain HTTP. Connections go
+  only to ports 80/443 of public addresses, and to the address that was checked, so the form cannot be aimed
+  at the server's own network, not by a private IP, a name that resolves to one, DNS rebinding or a redirect.
+  Five checks a minute per visitor, four at a time. The landing shows the report in place: grade, CMS,
+  certificate, each finding with its fix, and which ones the shield closes without changes to the site.
+- **Requests from the website.** `POST /api/lead` keeps the request in `leads.jsonl` and passes it on: with
+  `--signup approve` it becomes a connection request (`/approve shop.kz` in Telegram, with the check's grade),
+  otherwise a message to the owner. A hidden field catches bots; three requests per 10 minutes per visitor.
+  Other copies of the landing (GitHub Pages) may call both endpoints when listed in `site_origins`; when the
+  server cannot be reached, the form falls back to a ready message for Telegram.
+- **One-command install** (`deploy/install.sh`, Ubuntu 22.04/24.04, Debian 12): Docker, a firewall with only
+  SSH (including a custom SSH port), 80 and 443 open, automatic security updates, swap on small servers,
+  Caddy and the edge, daily backups of the data folder kept for 14 days, and an `aegis` command on the server.
+  Run it again to update. The Telegram token goes in through `AEGIS_TELEGRAM_TOKEN`, so it is not in the shell
+  history or the process list; `aegis edge init` reads the same variable.
+- **Hosting notes** (`deploy/HOSTING.ru.md`): why everything runs on one VPS in Kazakhstan (personal data law,
+  the .kz zone's rule that the server is in Kazakhstan, GitHub Pages and Vercel Hobby not being for commercial
+  services), what to buy and what it costs, what a server holds, backups, and costs by stage.
+- The passive check takes `connect=` for one call (a context variable), so the website's guard never leaks
+  into other checks in the same process. `.dockerignore` keeps the build context to what the image uses.
+
 ## v1.6.0
 
 Closing the gaps a fresh benchmark found, and the client's side of the service: a cabinet, invoices and

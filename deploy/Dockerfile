@@ -6,6 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 AEGIS_HOME=/data \
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY aegis ./aegis
+# The company website (landing_host in settings serves it from here).
+COPY docs/shield ./site
 # libinjection (second SQLi/XSS detector) is compiled here; gcc is removed in the same layer.
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
  && pip install --no-cache-dir ".[edge]" \

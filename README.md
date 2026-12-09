@@ -63,9 +63,10 @@ aegis edge client link shop.kz                     # the client's cabinet; /cabi
 aegis edge client pay shop.kz --months 3           # record a payment; /paid shop.kz 3 in Telegram
 ```
 
-Start here: [deploy/README.ru.md](deploy/README.ru.md) (from an empty server to the first client),
-[docs/SALES.ru.md](docs/SALES.ru.md) (offer, prices, objections, first messages),
-[docs/shield/index.html](docs/shield/index.html) (landing page for clients). Reproduce the labs:
+Start here: [deploy/README.ru.md](deploy/README.ru.md) (from an empty server to the first client; one-command
+install with `deploy/install.sh`), [deploy/HOSTING.ru.md](deploy/HOSTING.ru.md) (where it runs, what it costs, why
+one server in Kazakhstan), [docs/SALES.ru.md](docs/SALES.ru.md) (offer, prices, objections, first messages),
+[docs/shield/index.html](docs/shield/index.html) (landing page for clients, served by the edge itself). Reproduce the labs:
 `benchmarks/wordpress/` and `benchmarks/bitrix/` (install, `lab.sh` with `session.py` and `attack.py`).
 
 ## Self-healing for Python developers (open source)
