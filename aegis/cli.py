@@ -142,6 +142,21 @@ def cmd_fix(args) -> int:
             all_escalations += report.escalated
             if report.changed:
                 diffs.append(report.diff)
+    from .scanner.js import fix_js, iter_js_files, node_binary
+    js_files = iter_js_files(args.path, exclude)
+    if js_files and node_binary() is None:
+        print(f"aegis: {len(js_files)} JavaScript file(s) skipped: install Node.js (or set AEGIS_NODE) to fix them")
+    elif js_files:
+        for file in js_files:
+            try:
+                report = fix_js(str(file), select=select, test_cmd=args.test,
+                                cwd=args.path if Path(args.path).is_dir() else None, write=not args.dry_run)
+            except (ValueError, UnicodeDecodeError, OSError, RecursionError):
+                continue
+            all_patches += report.patches
+            all_escalations += report.escalated
+            if report.changed:
+                diffs.append(report.diff)
     for p in all_patches:
         engine = "Claude" if p.engine == "ai" else "rules"
         print(f"  ✔ {p.finding.rule_id} {p.finding.title:<32} {Path(p.finding.file).name}:{p.finding.function or 'module'}"

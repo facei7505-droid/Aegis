@@ -142,3 +142,22 @@ def test_unknown_key_and_telegram_commands(world):
 def _bot(edge):
     from aegis.edge.telegram import Bot
     return Bot(edge, api="http://127.0.0.1:9")
+
+
+@pytest.mark.skipif(__import__("shutil").which("node") is None, reason="node is not installed")
+def test_node_site_code_is_fixed_too(world):
+    app = world.root / "server" / "app.js"
+    app.parent.mkdir()
+    app.write_text("const mysql = require('mysql2');\nconst db = mysql.createConnection({});\n"
+                   "app.get('/u', (req, res) => db.query(`SELECT * FROM u WHERE id = ${req.query.uid}`));\n",
+                   encoding="utf-8")
+    world.agent.config.apply = True
+    world.agent.run_once()
+    prop = world.agent.state["proposals"]["server/app.js"]
+    assert prop["findings"][0]["title"] == "SQL-инъекция" and "uid" in prop["reads"]
+    attack(world, param="uid")
+    world.agent.run_once()
+    assert world.agent.state["proposals"]["server/app.js"]["attacked"]["param"] == "uid"
+    world.edge.agents.decide("shop.test", prop["id"])
+    assert world.agent.run_once()["applied"] == [prop["id"]]
+    assert "'SELECT * FROM u WHERE id = ?', [req.query.uid]" in app.read_text(encoding="utf-8")

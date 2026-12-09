@@ -3,6 +3,28 @@
 Each section is the release notes for its tag. The major tag (`v1`) used by the GitHub Action points
 at the latest `v1.x.y`.
 
+## v1.9.0
+
+A third language: JavaScript on Node.js (Express, Koa, Fastify, Hono, Next.js API routes).
+
+- **`aegis scan` and `aegis fix` read `.js`, `.mjs` and `.cjs`** with Aegis's own lexer (template literals with
+  nested `${}`, regular expressions told apart from division, comments, shebangs). Request data is followed
+  from `req.query/body/params/cookies/headers`, Koa's `ctx`, Hono's `c.req`, `searchParams.get()`,
+  `formData.get()` and Lambda's `event`, through variables and destructuring, until a sanitizer that suits
+  the sink. `node_modules`, build output, front-end folders and minified files are skipped.
+- **Fixed automatically**, each fix checked with `node --check` (as a module when the file imports or
+  exports), a re-scan (the hole is gone, nothing new) and the project's tests when given: SQL becomes
+  placeholders and a parameter list, with the driver's own style (`?` for mysql, mysql2, sqlite3, knex; `$1`
+  for pg, postgres.js and Prisma's `*RawUnsafe`), `LIKE '%${q}%'` becomes one value and `LIMIT` a number;
+  `exec` becomes `execFile` with an argument list (and `execFile` is added to the import); HTML responses
+  escape each request value; file paths keep only the file name; MongoDB queries turn request objects into
+  text, so operator injection stops while numbers and strings stay as they were; `eval` becomes
+  `JSON.parse`. A table or column name from the request, shell pipes and quotes, an unknown database driver,
+  `new Function`, `vm`, SSRF and open redirects go to a human with advice.
+- **The agent fixes Node.js sites too**: it watches `.js` files, prepares the same checked fixes, applies them
+  on `/fix` and checks them with `node --check` after writing.
+- Precision check: npm's own source and its 953 bundled files lex without an error and give one report.
+
 ## v1.8.0
 
 The client sees everything, and the shield and the code fixer finally work together.

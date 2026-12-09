@@ -39,14 +39,20 @@ from pathlib import Path
 from . import __version__
 
 PHP_EXT = {".php", ".phtml", ".php3", ".php4", ".php5", ".php7", ".phar", ".inc"}
+JS_EXT = {".js", ".mjs", ".cjs"}
 UPLOAD_DIRS = ("wp-content/uploads/", "upload/", "uploads/")
 VENDOR_DIRS = ("wp-content/plugins/", "bitrix/modules/", "vendor/", "wp-includes/", "wp-admin/")
 WALK_SKIP = {".git", "node_modules", ".aegis-agent"}
 RULE_RU = {"PHP-SQLI": "SQL-инъекция", "PHP-XSS": "Внедрение скриптов (XSS)", "PHP-CMDI": "Команды сервера из запроса",
            "PHP-LFI": "Подключение файла из запроса", "PHP-PATH": "Обход путей к файлам",
            "PHP-CODE": "Выполнение кода из запроса", "PHP-DESER": "Небезопасная десериализация"}
-ATTACK_RULES = {"sqli": {"PHP-SQLI"}, "xss": {"PHP-XSS"}, "command_injection": {"PHP-CMDI"},
-                "path_traversal": {"PHP-PATH", "PHP-LFI"}, "code_injection": {"PHP-CODE"}}
+RULE_RU.update({"JS-SQLI": "SQL-инъекция", "JS-XSS": "Внедрение скриптов (XSS)", "JS-CMDI": "Команды сервера из запроса",
+                "JS-PATH": "Обход путей к файлам", "JS-NOSQL": "Инъекция в MongoDB", "JS-CODE": "Выполнение кода из запроса",
+                "JS-SSRF": "Запросы во внутреннюю сеть (SSRF)", "JS-REDIRECT": "Открытое перенаправление"})
+READS = re.compile(r"""\[\s*['"]([A-Za-z0-9_\-]{1,64})['"]\s*\]|\b(?:query|body|params|cookies)\??\.([A-Za-z_$][\w$]{0,63})""")
+ATTACK_RULES = {"sqli": {"PHP-SQLI", "JS-SQLI", "JS-NOSQL"}, "xss": {"PHP-XSS", "JS-XSS"},
+                "command_injection": {"PHP-CMDI", "JS-CMDI"}, "path_traversal": {"PHP-PATH", "PHP-LFI", "JS-PATH"},
+                "code_injection": {"PHP-CODE", "JS-CODE"}, "ssrf": {"JS-SSRF"}}
 SIGNS = [
     (re.compile(rb"\b(?:eval|assert)\s*\(\s*(?:@\s*)?(?:base64_decode|gzinflate|gzuncompress|gzdecode|str_rot13|"
                 rb"strrev|hex2bin|convert_uudecode)\s*\(", re.I), "eval расшифровывает и запускает спрятанный код"),
@@ -155,7 +161,7 @@ class Agent:
             dirnames[:] = sorted(d for d in dirnames if d not in WALK_SKIP)
             for name in filenames:
                 path = Path(dirpath) / name
-                if path.suffix.lower() not in PHP_EXT or not path.is_file():
+                if path.suffix.lower() not in PHP_EXT | JS_EXT or not path.is_file() or "node_modules" in path.parts:
                     continue
                 rel = self.rel(path)
                 st = path.stat()
@@ -169,8 +175,9 @@ class Agent:
                 if before and before[2] == digest:
                     continue
                 (changed if before else new).append(rel)
-                why = web_shell_signs(data)
-                if in_uploads(rel):
+                php = path.suffix.lower() in PHP_EXT
+                why = web_shell_signs(data) if php else []
+                if php and in_uploads(rel):
                     why.insert(0, "PHP-файл в папке загрузок: туда загружают картинки и документы, не код")
                 if why:
                     suspicious[rel] = {"file": rel, "sha": digest, "why": "; ".join(why), "since": int(time.time())}
@@ -186,11 +193,10 @@ class Agent:
     def scan_code(self) -> None:
         """Find holes in files changed since the last scan and prepare fixes for them (nothing is written)."""
         from .scanner.php import fix_php, iter_php_files, php_binary, scan_php, tokenize_many
-        if not php_binary():
-            self.state.setdefault("errors", []).append("нет PHP на сервере: код не проверен")
-            return
         scanned, files = self.state["scanned"], self.state["files"]
-        todo = [p for p in iter_php_files(self.root)       # a PHP file in uploads is an intrusion, reported above
+        if not php_binary():
+            self.state.setdefault("errors", []).append("нет PHP на сервере: PHP-код не проверен")
+        todo = [] if not php_binary() else [p for p in iter_php_files(self.root)       # a PHP file in uploads is an intrusion, reported above
                 if not in_uploads(self.rel(p)) and scanned.get(self.rel(p)) != files.get(self.rel(p), [0, 0, ""])[2]]
         for start in range(0, len(todo), 200):
             batch = todo[start:start + 200]
@@ -202,31 +208,51 @@ class Agent:
                 findings = scan_php(str(path), toks=toks) if toks is not None else []
                 if not findings:
                     continue
-                report = fix_php(str(path), write=False)
-                fixed = {(p.finding.rule_id, p.finding.line) for p in report.patches if p.verified}
-                if report.changed:
-                    original, patched = report.original.encode("utf-8"), report.patched.encode("utf-8")
-                    pid = sha256(f"{rel}\n{sha256(original)}\n{sha256(patched)}".encode())[:8]
-                    (self.state_dir / "proposals").mkdir(exist_ok=True)
-                    (self.state_dir / "proposals" / f"{pid}.php").write_bytes(patched)
-                    self.state["proposals"][rel] = {
-                        "id": pid, "file": rel, "before": sha256(original), "after": sha256(patched),
-                        "diff": report.diff.replace(str(path), rel),
-                        "vendor": rel.startswith(VENDOR_DIRS),
-                        "findings": [{"rule": p.finding.rule_id, "title": RULE_RU.get(p.finding.rule_id, p.finding.title),
-                                      "line": p.finding.line}
-                                     for p in report.patches if p.verified],
-                        "reads": sorted(set(re.findall(r"""\[\s*['"]([A-Za-z0-9_\-]{1,64})['"]\s*\]""", report.original)))}
-                rest = [f for f in findings if (f.rule_id, f.line) not in fixed]
-                if rest:
-                    self.state["advice"][rel] = [{"file": rel, "line": f.line, "rule": f.rule_id,
-                                                  "title": RULE_RU.get(f.rule_id, f.title),
-                                                  "why": f.message[:300]} for f in rest]
+                self._propose(rel, path, fix_php(str(path), write=False), findings)
+        self._scan_js(scanned, files)
         for rel in list(scanned):
             if rel not in files:
                 scanned.pop(rel)
                 self.state["proposals"].pop(rel, None)
                 self.state["advice"].pop(rel, None)
+
+    def _propose(self, rel: str, path: Path, report, findings) -> None:
+        """Keep a checked fix as a proposal (the patched file aside, nothing written) and the rest as advice."""
+        fixed = {(p.finding.rule_id, p.finding.line) for p in report.patches if p.verified}
+        if report.changed:
+            original, patched = report.original.encode("utf-8"), report.patched.encode("utf-8")
+            pid = sha256(f"{rel}\n{sha256(original)}\n{sha256(patched)}".encode())[:8]
+            (self.state_dir / "proposals").mkdir(exist_ok=True)
+            (self.state_dir / "proposals" / f"{pid}.fix").write_bytes(patched)
+            self.state["proposals"][rel] = {
+                "id": pid, "file": rel, "before": sha256(original), "after": sha256(patched),
+                "diff": report.diff.replace(str(path), rel), "vendor": rel.startswith(VENDOR_DIRS),
+                "findings": [{"rule": p.finding.rule_id, "title": RULE_RU.get(p.finding.rule_id, p.finding.title),
+                              "line": p.finding.line} for p in report.patches if p.verified],
+                "reads": sorted({x or y for x, y in READS.findall(report.original)})}
+        rest = [f for f in findings if (f.rule_id, f.line) not in fixed]
+        if rest:
+            self.state["advice"][rel] = [{"file": rel, "line": f.line, "rule": f.rule_id,
+                                          "title": RULE_RU.get(f.rule_id, f.title), "why": f.message[:300]} for f in rest]
+
+    def _scan_js(self, scanned: dict, files: dict) -> None:
+        """Node.js code of the site (Express, Koa, Fastify...): the same proposals, checked with node --check."""
+        from .scanner.js import fix_js, iter_js_files, node_binary, scan_js
+        if not node_binary():
+            return
+        for path in iter_js_files(self.root):
+            rel = self.rel(path)
+            digest = files.get(rel, [0, 0, ""])[2]
+            if scanned.get(rel) == digest:
+                continue
+            scanned[rel] = digest
+            self.state["proposals"].pop(rel, None)
+            self.state["advice"].pop(rel, None)
+            findings = scan_js(str(path))
+            if not findings:
+                continue
+            report = fix_js(str(path), write=False)
+            self._propose(rel, path, report, findings)
 
     # ------------------------------------------------------- 3. attacks --
     def mark_attacks(self, events: list[dict]) -> int:
@@ -256,7 +282,7 @@ class Agent:
         if not self.config.apply:
             return f"{pid}: применение выключено (--no-apply), исправьте файл вручную"
         path = self.root / prop["file"]
-        patched_path = self.state_dir / "proposals" / f"{pid}.php"
+        patched_path = self.state_dir / "proposals" / f"{pid}.fix"
         original = path.read_bytes()
         patched = patched_path.read_bytes() if patched_path.exists() else b""
         if sha256(original) != prop["before"] or sha256(patched) != prop["after"]:
@@ -295,6 +321,10 @@ class Agent:
 
     @staticmethod
     def _lint(path: Path) -> bool:
+        if path.suffix.lower() in JS_EXT:
+            from .scanner.js import syntax_ok
+            text = path.read_text(encoding="utf-8", errors="replace")
+            return syntax_ok(text, bool(re.search(r"^\s*(?:import\s[^(]|export\s)", text, re.M)))
         from .scanner.php import php_binary
         php = php_binary()
         if not php:

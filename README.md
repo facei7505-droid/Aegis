@@ -38,7 +38,7 @@ What a protected site gets:
 | **Client cabinet** | one secret link per client (a studio sees all its sites): mode, whether each site answers, attacks today and over 30 days, the latest stopped requests, PDF reports, the invoice and what is paid; a button joins the client's Telegram to the alerts |
 | **Billing and self-service** | plan, price and paid-until per client; invoices with the amount in words; reminders before the paid period ends; an optional connection form where the domain's current address becomes the origin and the site starts in learning mode once you `/approve` it |
 | **Monitoring room** | `/_aegis/c/<token>/soc`, refreshed every 15 s: attacks by the hour and day, who attacks and what, every stopped request with its payload, location, score and signals, filters and CSV export, site health, and what needs attention first. [Demo](https://facei7505-droid.github.io/Aegis/shield/soc/) |
-| **Agent on the client's server** (optional) | `aegis agent`: watches every PHP file (web shells, PHP in upload folders), reads the site's own code and prepares checked fixes; a hole the shield sees attacked is flagged "attacked now"; the owner applies a fix with `/fix` in Telegram and undoes it with `/unfix`. Outbound only; the edge sends ids, never code |
+| **Agent on the client's server** (optional) | `aegis agent`: watches every PHP and JavaScript file (web shells, PHP in upload folders), reads the site's own PHP and Node.js code and prepares checked fixes; a hole the shield sees attacked is flagged "attacked now"; the owner applies a fix with `/fix` in Telegram and undoes it with `/unfix`. Outbound only; the edge sends ids, never code |
 
 | Measured on real CMSs behind Aegis, driven in Chrome | WordPress ([data](benchmarks/data/wordpress_lab.json)) | 1C-Bitrix 26 shop ([data](benchmarks/data/bitrix_lab.json)) |
 | --- | --- | --- |
@@ -246,6 +246,19 @@ flowchart LR
 | AEG010 | Weak hash | CWE-328 | Claude / human (needs a migration) |
 | AEG011 | SSRF | CWE-918 | Claude / human (needs an allow-list) |
 
+PHP (`PHP-*`) and JavaScript on Node.js (`JS-*`) have their own rules, each fix checked with `php -l` or
+`node --check`, a re-scan and the project's tests:
+
+| ID | Vulnerability | Automatic fix |
+| --- | --- | --- |
+| JS-SQLI | SQL injection (mysql, mysql2, pg, postgres.js, sqlite3, knex, Prisma `*RawUnsafe`) | placeholders (`?` or `$1`) and a parameter list; `LIKE '%${q}%'` becomes one value; a table or column name goes to a human |
+| JS-CMDI | Command injection (`exec`, `execSync`) | `execFile(program, [arguments])`, no shell; commands with pipes, quotes or redirects go to a human |
+| JS-XSS | Request data sent as HTML (`res.send`, `res.write`, Hono `c.html`) | an HTML-escaping helper around each value (an awaited value is escaped, not its promise) |
+| JS-PATH | Path traversal (`fs.*`, `res.sendFile`, `res.download`) | `basename()` of the request part |
+| JS-NOSQL | MongoDB operator injection (`find`, `findOne`, `updateOne`, ...) | objects from the request turned to text, so `{"$ne": null}` stops working; numbers and strings unchanged |
+| JS-CODE | `eval` of request data | `JSON.parse`; `new Function` and `vm` go to a human |
+| JS-SSRF, JS-REDIRECT | Requests to, or redirects to, addresses from the request | reported with advice |
+
 ## CI/CD
 
 - **GitHub Action**: `uses: facei7505-droid/Aegis@v1.2.0`. Results appear in GitHub Code Scanning (SARIF 2.1.0), and verified patches go to the job summary.
@@ -286,7 +299,7 @@ checked rather than believed.
 
 ## Limitations (read before you trust it)
 
-- **Code analysis: Python and PHP.** PHP (WordPress themes and plugins, Bitrix components) is read with PHP's own tokenizer and needs `php` on PATH. Its taint stays inside one file and is followed only through known string functions, so a value that passes through an unknown helper is not reported: precision over recall. On a real WordPress 6 and 1C-Bitrix 26 install (11,937 PHP files) it reports one finding, a reflected value in an administrator-only maintenance script. Fixed automatically: echo/print, shell arguments, SQL inside quotes or after `=`/`IN (`/`LIMIT` (with the CMS's own escaping) and `unserialize`; file inclusion, file access and `eval` are reported with advice, never guessed. The shield protects any WSGI/ASGI app.
+- **Code analysis: Python, PHP and JavaScript (Node.js).** JavaScript is read by Aegis's own lexer (templates, regular expressions, comments); its taint stays inside one file and is followed by variable name, so a value passed through a helper function is not followed. TypeScript is not read yet. On npm's own source and its 953 bundled files it lexes every file and reports one finding. PHP (WordPress themes and plugins, Bitrix components) is read with PHP's own tokenizer and needs `php` on PATH. Its taint stays inside one file and is followed only through known string functions, so a value that passes through an unknown helper is not reported: precision over recall. On a real WordPress 6 and 1C-Bitrix 26 install (11,937 PHP files) it reports one finding, a reflected value in an administrator-only maintenance script. Fixed automatically: echo/print, shell arguments, SQL inside quotes or after `=`/`IN (`/`LIMIT` (with the CMS's own escaping) and `unserialize`; file inclusion, file access and `eval` are reported with advice, never guessed. The shield protects any WSGI/ASGI app.
 - **Taint follows request data into project functions** the handler calls (same file, `import mod`, `from mod import f`), up to four levels deep. Methods, dynamic dispatch and data passed through objects or globals are not followed. Stored XSS (attacker data saved to the DB and rendered later) is not tracked. Django and FastAPI coverage is narrower than Flask (`HttpResponse`, `HTMLResponse` and `FileResponse` are covered; class-based views and DRF are not yet).
 - **Argument injection.** An argument list stops shell injection, but a value starting with `-` can still be read as an option by the program (`curl`, `tar`). Aegis does not add `--` for you.
 - **Path fixes use `os.path.basename`.** Safe, but it also drops legitimate sub-folders in the user's part. Containment checks with `realpath` are on the roadmap.

@@ -232,6 +232,8 @@ def scan_path(root: str | os.PathLike, exclude: Iterable[str] = (), disabled: se
                 errors.append(f"{file}: {exc}")
     from .php import scan_php_path  # WordPress themes, Bitrix components: PHP, read by PHP's own tokenizer
     findings.extend(f for f in scan_php_path(root, exclude, errors) if f.rule_id not in (disabled or set()))
+    from .js import scan_js_path    # Node.js servers: Express, Koa, Fastify, Hono, Next.js API routes
+    findings.extend(f for f in scan_js_path(root, exclude, errors) if f.rule_id not in (disabled or set()))
     return findings
 
 
