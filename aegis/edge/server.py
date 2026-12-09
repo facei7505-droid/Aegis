@@ -81,11 +81,14 @@ class Edge:
         self._stop = threading.Event()
         self.gateway = Gateway([], log_dir=str(self.home / "logs"), cache_bytes=max(0, self.settings.cache_mb) << 20)
         self.gateway.tls_names = self.knows
+        from .agents import Agents
         from .panel import Panel
         from .webapi import Website
         self.panel = Panel(self)
         self.website = Website(self)
+        self.agents = Agents(self)
         self.gateway.panel = lambda environ, start_response: (self.website(environ, start_response)
+                                                              or self.agents(environ, start_response)
                                                               or self.panel(environ, start_response))
         self.gateway.on_incident.append(lambda spec, inc: self.stats.incident(spec.name, inc))
         if self.settings.intel:

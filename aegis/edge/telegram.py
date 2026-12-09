@@ -40,6 +40,8 @@ HELP = """<b>{brand}</b>
 /unban <i>IP</i> [сайт] — снять блокировку с адреса
 /siege <i>сайт</i> [off] — режим осады: посетители проходят быструю проверку браузера, боты нет
 /cabinet [сайт] — ссылка на кабинет: все сайты, события, отчёты и оплата
+/code [сайт] — что нашёл агент на сервере сайта: дыры в коде, исправления, подозрительные файлы
+/fix <i>сайт</i> <i>id</i> · /unfix <i>сайт</i> <i>id</i> — применить исправление кода или вернуть оригинал
 /id — номер этого чата"""
 
 OWNER_HELP = """
@@ -227,6 +229,15 @@ class Bot:
                 lines.append(f"<b>{esc(name)}</b>\n{esc(self.edge.panel.cabinet_url(client))}")
             return ("Кабинет — все сайты, события, отчёты и оплата. Ссылка — это ключ: не пересылайте её "
                     "посторонним.\n\n" + "\n\n".join(lines))
+        if cmd in ("/code", "/fix", "/unfix"):
+            site = self._pick(chat, args[0] if args else None)
+            if site is None:
+                return f"Укажите сайт: {cmd} shop.kz" + (" <id>" if cmd != "/code" else "")
+            if cmd == "/code":
+                return self.edge.agents.summary(site.domain)
+            if len(args) < 2:
+                return f"Укажите исправление: {cmd} {esc(site.domain)} <id> (список: /code {esc(site.domain)})"
+            return self.edge.agents.decide(site.domain, args[1].strip().lower(), undo=cmd == "/unfix")
         if cmd in ("/approve", "/reject", "/signups", "/paid") and not owner:
             return None
         if cmd == "/signups":

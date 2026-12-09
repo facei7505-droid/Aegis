@@ -41,6 +41,7 @@ CMS = {"generic": "Другая / самописный", "wordpress": "WordPress
 MAX_PENDING = 50
 SIGNUPS_PER_HOUR = 5
 _TOKEN = r"[A-Za-z0-9_-]{16,64}"
+_SOC = re.compile(rf"^/_aegis/c/({_TOKEN})/(soc|api)/?$")
 _ROUTE = re.compile(rf"^/_aegis/c/({_TOKEN})(?:/(invoice)(?:/(\d{{4}}-\d{{2}}))?|/report/([a-z0-9.-]+)/(\d{{4}}-\d{{2}}))?/?$")
 _CONNECT = re.compile(rf"^/_aegis/connect(?:/({_TOKEN}))?/?$")
 _dns_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="aegis-dns")
@@ -111,6 +112,11 @@ class Panel:
             if self.edge.settings.signup == "off":
                 return self._page(start_response, "404 Not Found", "Не найдено", "<p>Здесь ничего нет.</p>")
             return self._redirect(start_response, "/_aegis/connect")
+        m = _SOC.match(path)
+        if m:
+            if method not in ("GET", "HEAD"):
+                return self._text(start_response, "405 Method Not Allowed", "")
+            return self._soc_route(m.group(1), m.group(2), start_response)
         m = _ROUTE.match(path)
         if m:
             if method not in ("GET", "HEAD"):
@@ -160,6 +166,27 @@ class Panel:
                                       *self._security_headers()])
             return [pdf]
         return self._html(start_response, "200 OK", self.cabinet_html(client, mine))
+
+    def _soc_route(self, token: str, what: str, start_response):
+        from .soc import soc_data, soc_html
+        client = self.edge.clients.by_token(token)
+        if client is None:
+            time.sleep(0.2)
+            return self._page(start_response, "404 Not Found", "Ссылка не работает",
+                              "<p>Эта ссылка на кабинет больше не действует. Попросите новую у поддержки.</p>")
+        mine = sites_of(self.edge.sites.values(), client.name)
+        if what == "api":
+            body = json.dumps(soc_data(self.edge, client, mine), ensure_ascii=False, default=str).encode("utf-8")
+            kind = "application/json; charset=utf-8"
+        else:
+            body, kind = soc_html().encode("utf-8"), "text/html; charset=utf-8"
+        csp = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; "
+               "img-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        start_response("200 OK", [("Content-Type", kind), ("Content-Length", str(len(body))),
+                                  ("Content-Security-Policy", csp), ("Cache-Control", "no-store"),
+                                  ("Referrer-Policy", "no-referrer"), ("X-Content-Type-Options", "nosniff"),
+                                  ("X-Frame-Options", "DENY"), ("X-Robots-Tag", "noindex")])
+        return [body]
 
     def site_summary(self, site: Site, today: date) -> dict:
         stats = self.edge.stats
@@ -214,6 +241,7 @@ class Panel:
         return f"""
 <header class=top><span class=brand>{_SHIELD}{e(settings.brand)}</span><span class=muted>{e(client.name)}</span></header>
 <section class=hero>
+  <p><a class=btn href="/_aegis/c/{e(client.token)}/soc">Центр наблюдения: всё в реальном времени</a></p>
   <h1>{e(_sites_word(len(mine)))} под охраной</h1>
   <div class=kpis>
     <div><b>{_n(blocked)}</b><span>атак остановлено за 30 дней</span></div>

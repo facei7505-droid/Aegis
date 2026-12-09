@@ -3,6 +3,33 @@
 Each section is the release notes for its tag. The major tag (`v1`) used by the GitHub Action points
 at the latest `v1.x.y`.
 
+## v1.8.0
+
+The client sees everything, and the shield and the code fixer finally work together.
+
+- **Monitoring room** (`/_aegis/c/<token>/soc`, linked from the cabinet). A SOC-style console that refreshes
+  itself every 15 seconds: what needs attention first (a site down, a suspicious file, a hole being attacked
+  with its fix ready, siege mode, learning), attacks by the hour for 24 hours and by the day for 30 with
+  requests on a second scale, attack types, the addresses that attack (click one to filter the log), the
+  pages they attack, and the event log with filters, search and CSV export. Each event opens with the
+  payload as sent, where it was (address, body, path; parameter), the score and the signals that caught it.
+  Data at `/_aegis/c/<token>/api`. Only the client's own sites; the page may only talk to its own server.
+- **Public demo** (`docs/shield/soc/`, built by `scripts/build_soc_demo.py`): real attacks from the benchmark
+  sample, scanners, password guessing and a web-shell upload through a real edge, plus a real agent run. The
+  page says what is arranged: event times spread over a day, 30-day volumes generated.
+- **Agent on the client's own server** (`aegis agent init / run / status / rollback`; key from
+  `aegis edge agent-key <site>`). Every 5 minutes it remembers each PHP file by size, time and hash and checks
+  new and changed ones for web-shell signs (code run from a request, eval of decoded text, request-named
+  functions, `/e` regexes, known shell names); any PHP file in an upload folder is reported. It reads the
+  site's own code (not WordPress core, Bitrix modules or vendor/) with the PHP scanner and prepares fixes the
+  way `aegis fix` does, writing nothing. It posts its report to the edge (`/_aegis/agent/sync`, outbound only)
+  and gets back the attacks the shield stopped: a fix whose file reads the attacked parameter is marked
+  "attacked now" and announced at once. `/fix <site> <id>` in Telegram (the owner or the client's own chat)
+  applies it: only the agent's own proposal, only if the file is unchanged since, with the original kept and
+  `php -l` after writing. `/unfix` or `aegis agent rollback` returns the original. `/code <site>` lists
+  everything. The edge sends only ids, so even a compromised edge cannot make the agent write code it did not
+  compute and check itself. `--no-apply` makes it report only.
+
 ## v1.7.0
 
 The backend goes on one server in Kazakhstan: the company website, the free check and requests from it run on

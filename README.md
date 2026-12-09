@@ -37,6 +37,8 @@ What a protected site gets:
 | **Security headers** | pages get nosniff, a referrer policy and a clickjacking guard when the site sends none; PHP, CMS and server version banners are hidden — the low findings of `aegis check`, closed without touching the site |
 | **Client cabinet** | one secret link per client (a studio sees all its sites): mode, whether each site answers, attacks today and over 30 days, the latest stopped requests, PDF reports, the invoice and what is paid; a button joins the client's Telegram to the alerts |
 | **Billing and self-service** | plan, price and paid-until per client; invoices with the amount in words; reminders before the paid period ends; an optional connection form where the domain's current address becomes the origin and the site starts in learning mode once you `/approve` it |
+| **Monitoring room** | `/_aegis/c/<token>/soc`, refreshed every 15 s: attacks by the hour and day, who attacks and what, every stopped request with its payload, location, score and signals, filters and CSV export, site health, and what needs attention first. [Demo](https://facei7505-droid.github.io/Aegis/shield/soc/) |
+| **Agent on the client's server** (optional) | `aegis agent`: watches every PHP file (web shells, PHP in upload folders), reads the site's own code and prepares checked fixes; a hole the shield sees attacked is flagged "attacked now"; the owner applies a fix with `/fix` in Telegram and undoes it with `/unfix`. Outbound only; the edge sends ids, never code |
 
 | Measured on real CMSs behind Aegis, driven in Chrome | WordPress ([data](benchmarks/data/wordpress_lab.json)) | 1C-Bitrix 26 shop ([data](benchmarks/data/bitrix_lab.json)) |
 | --- | --- | --- |

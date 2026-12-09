@@ -102,6 +102,8 @@ def register(sub) -> None:
                        ("resume", "block attacks now (also ends the learning period)"), ("origin-test", "check the origin before DNS moves")):
         c = cmds.add_parser(name, help=text)
         c.add_argument("domain")
+    ak = cmds.add_parser("agent-key", help="a key for the agent on a client's own server (shown once)")
+    ak.add_argument("domain")
     s = cmds.add_parser("serve", help="run the edge server")
     s.add_argument("--port", type=int, default=8080)
     s.add_argument("--host", default="127.0.0.1", help="0.0.0.0 inside Docker")
@@ -150,6 +152,28 @@ def register(sub) -> None:
     c.add_argument("--email", required=True, help="for Let's Encrypt")
     c.add_argument("--aegis", default="aegis:8080", help="where Caddy reaches Aegis (127.0.0.1:8080 without Docker)")
     c.add_argument("--cloudflare", action="store_true", help="Cloudflare proxies in front (also on with `edge cloudflare on`)")
+
+
+def agent_key(args, home: Path, registry) -> int:
+    from types import SimpleNamespace
+
+    from .agents import Agents
+    from .server import Settings
+    site = registry.get(args.domain)
+    if site is None:
+        print(f"aegis edge: нет такого сайта: {args.domain}", file=sys.stderr)
+        return 2
+    key = Agents(SimpleNamespace(home=home, site=registry.get)).issue(site.domain)
+    edge = Settings.load(home / "settings.json").panel_host or site.domain
+    print(f"Ключ агента для {site.domain} (показан один раз; новый ключ отменяет старый):\n  {key}\n")
+    print("На сервере сайта (нужны SSH, Python 3.10+ и PHP в командной строке):")
+    print('  pip install "git+https://github.com/facei7505-droid/Aegis.git"')
+    print(f"  export AEGIS_AGENT_KEY='{key}'")
+    print(f"  sudo -E aegis agent init --edge https://{edge} --root /var/www/html   # папка сайта")
+    print("  sudo aegis agent run                                                # первый проход")
+    print("  echo '*/5 * * * * root aegis agent run >> /var/log/aegis-agent.log 2>&1' | sudo tee /etc/cron.d/aegis-agent")
+    print("\nОтчёты придут в Telegram; /code " + site.domain + " — что найдено, /fix — применить исправление.")
+    return 0
 
 
 def run(args) -> int:
@@ -251,6 +275,9 @@ def run(args) -> int:
 
     if cmd == "intel":
         return intel_command(args, home)
+
+    if cmd == "agent-key":
+        return agent_key(args, home, registry)
 
     if cmd == "origin-test":
         site = registry.get(args.domain)

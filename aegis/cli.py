@@ -366,6 +366,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     from .edge.cli import register as register_edge
     register_edge(sub)
+    from .agent import register as register_agent
+    register_agent(sub)
     ck = sub.add_parser("check", help="passive security check of a site (Russian report, for sales)")
     ck.add_argument("target", help="domain or URL, e.g. shop.kz")
     ck.add_argument("--json", action="store_true")

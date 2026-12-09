@@ -278,6 +278,7 @@ footer a{text-decoration:none}
 footer a:hover{color:var(--ink)}
 
 /* cabinet preview */
+.cab-demo{margin-top:26px}
 .cab-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(40px,6vw,96px);align-items:center}
 .cab-points{list-style:none;margin:36px 0 0;padding:0;display:grid;gap:22px}
 .cab-points li{padding-left:30px;position:relative;color:var(--grey);font-size:16px}
@@ -473,9 +474,12 @@ footer a:hover{color:var(--ink)}
       <ul class="cab-points">
         <li><b>Что с каждым сайтом сейчас</b>Работает ли он, включена ли защита, сколько атак отбито сегодня и за месяц.</li>
         <li><b>Последние события</b>Когда, что пытались сделать и откуда. Пароли и телефоны в журнале замаскированы.</li>
+        <li><b>Центр наблюдения</b>Атаки по часам, кто и что атакует, каждый запрос с тем, что прислали и почему он остановлен. Обновляется сам, журнал выгружается в CSV.</li>
+        <li><b>Код и файлы на сервере</b>Если поставить агента: дыры в коде с готовыми проверенными исправлениями и подменённые файлы, например веб-шелл в папке загрузок.</li>
         <li><b>Отчёты и счёт</b>PDF-отчёт за любой месяц, счёт на оплату и дата, до которой всё оплачено.</li>
         <li><b>Для веб-студий</b>Все сайты клиентов в одном кабинете, тревоги в Telegram подключаются одной кнопкой.</li>
       </ul>
+      <p class="cab-demo"><a class="btn btn-ghost" href="soc/">Открыть демо центра наблюдения</a></p>
     </div>
     <figure class="screen" aria-label="Пример кабинета клиента с условными данными">
       <div class="screen-bar"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M13 1.5 24 5.6v8.6c0 7-4.6 12.2-11 14.3C6.6 26.4 2 21.2 2 14.2V5.6L13 1.5Z" fill="#F2312B"/></svg>Кабинет · Веб-студия «Пиксель»</div>
