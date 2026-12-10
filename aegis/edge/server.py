@@ -83,6 +83,7 @@ class Edge:
         self.gateway = Gateway([], log_dir=str(self.home / "logs"), cache_bytes=max(0, self.settings.cache_mb) << 20)
         self.gateway.tls_names = self.knows
         from .agents import Agents
+        from .gate import AdminGate
         from .panel import Panel
         from .passwords import PasswordWatch
         from .scripts import ScriptWatch
@@ -94,9 +95,11 @@ class Edge:
         self.scripts = ScriptWatch(self)
         self.traps = Traps(self)
         self.passwords = PasswordWatch(self)
+        self.gate = AdminGate(self)
 
         def front_door(spec, shield, client, environ, start_response):
-            answer = self.traps(spec, shield, client, environ, start_response)
+            answer = self.traps(spec, shield, client, environ, start_response) \
+                or self.gate(spec, client, environ, start_response)
             if answer is None:
                 self.passwords.capture(spec, environ)
             return answer
@@ -106,6 +109,7 @@ class Edge:
         self.gateway.panel = lambda environ, start_response: (self.website(environ, start_response)
                                                               or self.agents(environ, start_response)
                                                               or self.scripts(environ, start_response)
+                                                              or self.gate.status(environ, start_response)
                                                               or self.panel(environ, start_response))
         self.gateway.on_incident.append(lambda spec, inc: self.stats.incident(spec.name, inc))
         if self.settings.intel:

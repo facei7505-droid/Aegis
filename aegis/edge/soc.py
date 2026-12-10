@@ -84,6 +84,7 @@ def soc_data(edge: "Edge", client: "Client", sites: list["Site"], now: float | N
             "domain": site.domain, "mode": mode, "learn_until": site.learn_until, "siege": summary["siege"],
             "up": not summary["down_since"], "down_since": summary["down_since"], "guarded": summary["guarded"],
             "today": {k: today_stats[k] for k in ("requests", "attacks", "blocked")},
+            "gate": {"on": edge.gate.enabled(site.domain), "devices": len(edge.gate.devices(site.domain))},
             "agent": {"installed": bool(agent.get("key")), "seen": agent.get("seen", 0),
                       "proposals": len(report.get("proposals") or []),
                       "suspicious": len(report.get("suspicious") or []), "applied": len(report.get("applied") or [])},
@@ -417,6 +418,7 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
       d.append(el("span", "state" + (s.up ? "" : " down")), el("b", "", s.domain), el("span", "muted", s.up ? "на связи" : "не отвечает"));
       const mode = s.mode === "learning" ? `${MODE.learning} до ${new Date(s.learn_until + "T00:00").toLocaleDateString("ru-RU")}` : MODE[s.mode] || s.mode;
       d.append(el("p", "", `${mode}${s.siege ? ", режим осады" : ""}. Сегодня ${fmt(s.today.requests)} запросов, остановлено ${fmt(s.today.blocked)}.`
+        + (s.gate && s.gate.on ? ` Второй замок на админку: устройств с доступом ${s.gate.devices}.` : "")
         + (s.agent.installed ? ` Агент: ${s.agent.seen ? "на связи " + when(s.agent.seen) : "ещё не выходил на связь"}.` : ""))); return d; }));
   }
 

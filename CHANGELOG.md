@@ -3,6 +3,20 @@
 Each section is the release notes for its tag. The major tag (`v1`) used by the GitHub Action points
 at the latest `v1.x.y`.
 
+## v1.12.0
+
+- **Second lock on the admin area** (`aegis/edge/gate.py`, off until `/gate <site> on` in Telegram). Admin
+  pages (by CMS: `/wp-admin/`, `/bitrix/admin/`, `/admin/`, `/administrator/`) need a device pass the edge
+  signed (HMAC with `AEGIS_HOME/gate.key`, bound to the site and the device, HttpOnly, Secure, SameSite=Lax,
+  30 days, and revocable: `/gate <site> forget`). A browser without one gets a waiting page with a 6-letter
+  code; the owner and the site's chats get the device ("Chrome on Windows"), its address and `/allow CODE` or
+  `/deny CODE`. Approved: the page reloads by itself with the pass. WordPress's login page, `admin-ajax.php`,
+  `admin-post.php`, `load-styles.php`, `load-scripts.php` and static files stay open; a reload reuses the
+  same request; five requests per address per 15 minutes; a stranger's chat cannot approve; it cannot be
+  turned on for a site with no chat to approve in. `/gate <site>` lists the devices; the monitoring room
+  shows the lock and their count.
+- Landing FAQ: "What if the admin password is stolen?", also in the structured data.
+
 ## v1.11.0
 
 - **Leaked passwords at sign-in** (`aegis/edge/passwords.py`, on by default, `breach_check = false` in

@@ -40,6 +40,7 @@ HELP = """<b>{brand}</b>
 /unban <i>IP</i> [сайт] — снять блокировку с адреса
 /siege <i>сайт</i> [off] — режим осады: посетители проходят быструю проверку браузера, боты нет
 /cabinet [сайт] — ссылка на кабинет: все сайты, события, отчёты и оплата
+/gate <i>сайт</i> on|off — второй замок на админку: вход с нового устройства подтверждается здесь (/allow, /deny)
 /scripts [сайт] — внешние скрипты на страницах; /trust <i>сайт</i> <i>домен</i> — отметить скрипт своим
 /code [сайт] — что нашёл агент на сервере сайта: дыры в коде, исправления, подозрительные файлы
 /fix <i>сайт</i> <i>id</i> · /unfix <i>сайт</i> <i>id</i> — применить исправление кода или вернуть оригинал
@@ -240,6 +241,26 @@ class Bot:
                 lines.append(f"<b>{esc(name)}</b>\n{esc(self.edge.panel.cabinet_url(client))}")
             return ("Кабинет — все сайты, события, отчёты и оплата. Ссылка — это ключ: не пересылайте её "
                     "посторонним.\n\n" + "\n\n".join(lines))
+        if cmd in ("/allow", "/deny"):
+            if not args:
+                return f"Укажите код из сообщения: {cmd} K7P2QM"
+            mine = {s.domain for s in self._sites_for(chat)}
+            return self.edge.gate.decide(chat, args[0], cmd == "/allow", mine)
+        if cmd == "/gate":
+            site = self._pick(chat, args[0] if args and "." in args[0] else None)
+            rest = [a.lower() for a in args if "." not in a]
+            if site is None:
+                return "Укажите сайт: /gate shop.kz on"
+            if rest[:1] == ["on"] or rest[:1] == ["off"]:
+                return self.edge.gate.switch(site.domain, rest[0] == "on")
+            if rest[:1] == ["forget"]:
+                return f"Забыли устройств: {self.edge.gate.forget(site.domain)}. Каждое снова попросит подтверждения."
+            devices = self.edge.gate.devices(site.domain)
+            state = "включён" if self.edge.gate.enabled(site.domain) else "выключен"
+            lines = [f"Второй замок на админку {esc(site.domain)} {state}. Устройств с доступом: {len(devices)}"]
+            lines += [f"• {esc(d['name'])}, {esc(d['ip'])}" for d in list(devices.values())[:15]]
+            lines.append(f"/gate {esc(site.domain)} on|off · /gate {esc(site.domain)} forget — забыть все устройства")
+            return "\n".join(lines)
         if cmd in ("/scripts", "/trust"):
             site = self._pick(chat, args[0] if args else None)
             if site is None:

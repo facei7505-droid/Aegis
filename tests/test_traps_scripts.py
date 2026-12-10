@@ -226,3 +226,53 @@ def test_successful_sign_in_with_a_leaked_password_is_reported_once(world, monke
     while watch.of("shop.test") and time.time() < deadline:
         time.sleep(0.02)
     assert watch.of("shop.test") == {}
+
+
+# ------------------------------------------------------------- admin gate --
+def test_admin_gate_needs_a_yes_in_telegram(world):
+    import re as _re
+    from aegis.edge.telegram import Bot
+    bot = Bot(world.edge, api="http://127.0.0.1:9")
+    gate = world.edge.gate
+    ua = {"HTTP_USER_AGENT": "Mozilla/5.0 (Windows NT 10.0) Chrome/120.0 Safari/537.36"}
+    assert call(world.edge, "/wp-admin/", headers=ua)[0] != 403                # off: the origin answers
+    assert "включён" in bot.handle(2, "/gate shop.test on")
+    assert call(world.edge, "/wp-admin/admin-ajax.php", ip="10.0.0.2", headers=ua)[0] != 403   # public ajax stays open
+    assert call(world.edge, "/wp-admin/css/login.min.css", ip="10.0.0.2", headers=ua)[0] != 403
+    status, headers, page = call(world.edge, "/wp-admin/", ip="10.0.0.2", headers=ua)
+    assert status == 403 and "Подтвердите вход".encode() in page
+    code = _re.search(rb"class=code>([A-Z0-9]{6})<", page).group(1).decode()
+    note = world.sent[-1][1]
+    assert code in note and "Chrome на Windows" in note and "10.0.0.2" in note
+    told = len(world.sent)
+    assert code.encode() in call(world.edge, "/wp-admin/", ip="10.0.0.2", headers=ua)[2]    # a reload: same request
+    assert len(world.sent) == told
+    status, _, body = call(world.edge, f"/_aegis/gate?c={code}", ip="10.0.0.2")
+    assert json.loads(body) == {"ok": False, "state": "waiting"}
+    assert bot.handle(999, f"/allow {code}") is None                             # a stranger cannot approve
+    assert "Пустили" in bot.handle(2, f"/allow {code}")
+    status, headers, body = call(world.edge, f"/_aegis/gate?c={code}", ip="10.0.0.2")
+    cookie = headers["Set-Cookie"].split(";")[0]
+    assert json.loads(body)["ok"] and "HttpOnly" in headers["Set-Cookie"] and "Secure" in headers["Set-Cookie"]
+    assert call(world.edge, "/wp-admin/", ip="10.0.0.2", headers={**ua, "HTTP_COOKIE": cookie})[0] != 403
+    forged = cookie[:-4] + "0000"
+    assert call(world.edge, "/wp-admin/", ip="10.0.0.3", headers={**ua, "HTTP_COOKIE": forged})[0] == 403
+    assert call(world.edge, "/wp-admin/", host="blog.test", ip="10.0.0.2", headers={**ua, "HTTP_COOKIE": cookie})[0] != 403
+    assert "устройств" in bot.handle(1, "/gate shop.test").lower()
+
+
+def test_gate_denies_limits_and_cannot_lock_out(world):
+    import re as _re
+    from aegis.edge.telegram import Bot
+    bot = Bot(world.edge, api="http://127.0.0.1:9")
+    world.edge.gate.switch("shop.test", True)
+    page = call(world.edge, "/wp-admin/", ip="10.0.0.9", headers={"HTTP_USER_AGENT": "a"})[2]
+    code = _re.search(rb"class=code>([A-Z0-9]{6})<", page).group(1).decode()
+    assert "Не пустили" in bot.handle(1, f"/deny {code}")
+    assert json.loads(call(world.edge, f"/_aegis/gate?c={code}", ip="10.0.0.9")[2])["state"] == "denied"
+    for n in range(5):
+        call(world.edge, "/wp-admin/", ip="10.0.0.10", headers={"HTTP_USER_AGENT": f"ua{n}"})
+    assert "Слишком много".encode() in call(world.edge, "/wp-admin/", ip="10.0.0.10", headers={"HTTP_USER_AGENT": "x"})[2]
+    world.edge.site("blog.test").chats = []
+    world.edge.settings.owner_chats = []
+    assert "Сначала подключите Telegram" in world.edge.gate.switch("blog.test", True)
