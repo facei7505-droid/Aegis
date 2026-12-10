@@ -83,12 +83,19 @@ class Edge:
         self.gateway.tls_names = self.knows
         from .agents import Agents
         from .panel import Panel
+        from .scripts import ScriptWatch
+        from .traps import Traps
         from .webapi import Website
         self.panel = Panel(self)
         self.website = Website(self)
         self.agents = Agents(self)
+        self.scripts = ScriptWatch(self)
+        self.traps = Traps(self)
+        self.gateway.decoys = self.traps
+        self.gateway.on_headers = self.scripts.headers
         self.gateway.panel = lambda environ, start_response: (self.website(environ, start_response)
                                                               or self.agents(environ, start_response)
+                                                              or self.scripts(environ, start_response)
                                                               or self.panel(environ, start_response))
         self.gateway.on_incident.append(lambda spec, inc: self.stats.incident(spec.name, inc))
         if self.settings.intel:
@@ -191,6 +198,7 @@ class Edge:
 
     def stop(self) -> None:
         self._stop.set()
+        self.scripts.flush()
         if self.intel_refresher:
             self.intel_refresher.stop()
         if self.bot:

@@ -59,6 +59,8 @@ class Site:
     siege_auto: int = 1800                    # requests a minute that start siege mode by themselves (0 = never)
     harden: bool = True                       # add missing security headers, hide version banners (proxy.harden)
     learn_types: int = 3000                   # clean requests to learn which fields are numbers (0 = off)
+    traps: bool = True                        # decoy files and canary passwords for scanners (edge/traps.py)
+    scripts: bool = True                      # watch which outside scripts pages load (edge/scripts.py)
 
     def __post_init__(self):
         self.domain = normalize_domain(self.domain)

@@ -1,0 +1,186 @@
+"""Traps for scanners, canary passwords, and the watch over outside scripts on pages."""
+from __future__ import annotations
+
+import http.server
+import io
+import json
+import threading
+import time
+from types import SimpleNamespace
+
+import pytest
+
+from aegis.edge.server import Edge, Settings
+from aegis.edge.sites import Registry, Site
+
+
+class Origin(http.server.BaseHTTPRequestHandler):
+    robots = b"User-agent: *\nDisallow: /wp-admin/\n"
+
+    def do_GET(self):
+        if self.path == "/robots.txt" and self.robots is not None:
+            body, status, ctype = self.robots, 200, "text/plain"
+        elif self.path.startswith("/page"):
+            body, status, ctype = b"<!doctype html><p>shop</p>", 200, "text/html; charset=utf-8"
+        else:
+            body, status, ctype = b"not found", 404, "text/plain"
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        self.send_response(200)
+        self.send_header("Content-Length", "2")
+        self.end_headers()
+        self.wfile.write(b"ok")
+
+    def log_message(self, *a):
+        pass
+
+
+@pytest.fixture
+def world(tmp_path):
+    origin = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Origin)
+    threading.Thread(target=origin.serve_forever, daemon=True).start()
+    Settings(owner_chats=[1]).save(tmp_path / "settings.json")
+    reg = Registry(tmp_path / "sites.json")
+    reg.add(Site("shop.test", f"http://127.0.0.1:{origin.server_port}", "wordpress", chats=[2]), learn_days=0)
+    reg.add(Site("blog.test", f"http://127.0.0.1:{origin.server_port}", "wordpress"), learn_days=0)
+    edge = Edge(tmp_path)
+    sent = []
+    edge.bot = SimpleNamespace(send=lambda chat, text: sent.append((chat, text)), alert=lambda *a: None,
+                               stop=lambda: None)
+    yield SimpleNamespace(edge=edge, sent=sent, origin=origin)
+    origin.shutdown()
+
+
+def call(edge, path, host="shop.test", method="GET", body=b"", ip="198.51.100.7", headers=None):
+    raw_path, _, query = path.partition("?")
+    environ = {"REQUEST_METHOD": method, "PATH_INFO": raw_path, "QUERY_STRING": query, "HTTP_HOST": host,
+               "REMOTE_ADDR": ip, "SERVER_PORT": "8080", "wsgi.url_scheme": "http", "wsgi.input": io.BytesIO(body),
+               "CONTENT_LENGTH": str(len(body)), "CONTENT_TYPE": "application/x-www-form-urlencoded",
+               **(headers or {})}
+    seen = {}
+    data = b"".join(edge.gateway(environ, lambda status, hdrs, exc=None: seen.update(status=status, headers=hdrs)))
+    return int(seen["status"][:3]), dict(seen["headers"]), data
+
+
+def last_incident(edge, domain="shop.test"):
+    lines = (edge.home / "logs" / f"{domain}.incidents.jsonl").read_text(encoding="utf-8").splitlines()
+    return json.loads(lines[-1])
+
+
+# ----------------------------------------------------------------- traps --
+def test_decoy_serves_a_believable_fake_and_bans_everywhere(world):
+    status, headers, body = call(world.edge, "/.env")
+    canaries = world.edge.traps.canaries("shop.test")
+    assert status == 200 and b"DB_PASSWORD=" + canaries["db"].encode() in body and b"APP_URL=https://shop.test" in body
+    inc = last_incident(world.edge)
+    assert inc["attack_type"] == "trap" and inc["blocked"] and inc["client"] == "198.51.100.7"
+    assert call(world.edge, "/page")[0] == 403                                   # banned here
+    assert call(world.edge, "/page", host="blog.test")[0] == 403                 # and on the other site
+    assert call(world.edge, "/page", ip="198.51.100.8")[0] == 200                # nobody else
+    status, _, body = call(world.edge, "/.git/config", ip="203.0.113.9")
+    assert b"deploy:" + canaries["git"].encode() in body
+    assert call(world.edge, "/.env", host="blog.test", ip="203.0.113.10")[2] != body   # each site its own values
+
+
+def test_a_stolen_password_points_back_at_the_thief(world):
+    call(world.edge, "/backup.sql", ip="198.51.100.20")
+    admin = world.edge.traps.canaries("shop.test")["admin"]
+    status, _, _ = call(world.edge, "/wp-login.php", method="POST", ip="203.0.113.50",
+                        body=f"log=admin&pwd={admin}&wp-submit=1".encode())
+    assert status == 403
+    inc = last_incident(world.edge)
+    assert inc["attack_type"] == "canary" and inc["client"] == "203.0.113.50"
+    assert "198.51.100.20" in inc["signals"][0] and "/backup.sql" in inc["signals"][0]
+    # the same password tried on the other site, as basic auth, is caught too
+    import base64
+    auth = "Basic " + base64.b64encode(f"admin:{admin}".encode()).decode()
+    assert call(world.edge, "/admin", host="blog.test", ip="203.0.113.51", headers={"HTTP_AUTHORIZATION": auth})[0] == 403
+    # an ordinary login still reaches the site, body intact
+    assert call(world.edge, "/wp-login.php", method="POST", ip="203.0.113.52", body=b"log=a&pwd=hunter2")[2] == b"ok"
+
+
+def test_robots_gets_a_private_decoy_folder(world):
+    token = world.edge.traps.token("shop.test")
+    status, _, body = call(world.edge, "/robots.txt")
+    assert status == 200 and body.startswith(b"User-agent: *\nDisallow: /wp-admin/") \
+        and f"Disallow: /backup-{token}/".encode() in body
+    status, _, page = call(world.edge, f"/backup-{token}/", ip="203.0.113.77")
+    assert status == 200 and b"Index of" in page and b"db.sql" in page
+    assert last_incident(world.edge)["attack_type"] == "trap"
+    Origin.robots = None                                                          # a site without robots.txt
+    try:
+        status, _, body = call(world.edge, "/robots.txt", ip="203.0.113.78")
+        assert status == 200 and body.startswith(b"User-agent: *")
+    finally:
+        Origin.robots = b"User-agent: *\nDisallow: /wp-admin/\n"
+
+
+def test_traps_can_be_turned_off_and_learning_sites_do_not_ban(world, tmp_path):
+    site = world.edge.site("shop.test")
+    site.traps = False
+    status, _, body = call(world.edge, "/.env")
+    assert status == 403 and b"DB_PASSWORD" not in body                         # the shield's usual refusal
+    site.traps = True
+    world.edge.gateway.shields["shop.test"].core.config.mode = "monitor"
+    assert call(world.edge, "/.env", ip="203.0.113.90")[0] == 200
+    assert not last_incident(world.edge)["blocked"]
+    assert call(world.edge, "/page", ip="203.0.113.90")[0] == 200
+
+
+# --------------------------------------------------------------- scripts --
+def report(world, blocked, ip, page="/checkout", host="shop.test", directive="script-src-elem"):
+    body = json.dumps({"csp-report": {"document-uri": f"https://{host}{page}", "blocked-uri": blocked,
+                                      "effective-directive": directive}}).encode()
+    return call(world.edge, "/_aegis/csp", host=host, method="POST", body=body, ip=ip)[0]
+
+
+def test_pages_get_a_report_only_policy(world):
+    status, headers, _ = call(world.edge, "/page")
+    assert status == 200 and "report-uri /_aegis/csp" in headers["Content-Security-Policy-Report-Only"]
+    assert "Content-Security-Policy-Report-Only" not in call(world.edge, "/robots.txt", ip="10.0.0.9")[1]
+
+
+def test_new_script_alarm_needs_two_networks_after_the_baseline(world):
+    watch = world.edge.scripts
+    assert report(world, "https://www.googletagmanager.com/gtm.js", "198.51.100.1") == 204
+    assert watch.inventory("shop.test")["hosts"]["www.googletagmanager.com"]["state"] == "known"   # baseline
+    watch._data["shop.test"]["since"] = time.time() - 8 * 86400                    # the baseline is over
+    report(world, "https://cdn-jquery.example/min.js", "198.51.100.1")
+    report(world, "https://cdn-jquery.example/min.js", "198.51.100.2")              # same /24: still one network
+    assert watch.inventory("shop.test")["hosts"]["cdn-jquery.example"]["state"] == "new" and not world.sent
+    report(world, "https://cdn-jquery.example/min.js", "203.0.113.4")
+    assert watch.inventory("shop.test")["hosts"]["cdn-jquery.example"]["state"] == "alerted"
+    assert len(world.sent) == 2 and "cdn-jquery.example" in world.sent[0][1] and "/checkout" in world.sent[0][1]
+    assert watch.trust("shop.test", "cdn-jquery.example")
+    assert "доверенный" in watch.summary("shop.test")
+
+
+def test_forged_and_foreign_reports_are_ignored(world):
+    watch = world.edge.scripts
+    report(world, "inline", "198.51.100.1")
+    report(world, "https://evil.example/x.js", "198.51.100.1", directive="img-src")
+    body = json.dumps({"csp-report": {"document-uri": "https://other.example/", "blocked-uri": "https://evil.example/x.js",
+                                      "effective-directive": "script-src"}}).encode()
+    call(world.edge, "/_aegis/csp", method="POST", body=body, ip="198.51.100.1")
+    assert watch.inventory("shop.test")["hosts"] == {}
+    assert call(world.edge, "/_aegis/csp", ip="198.51.100.1")[0] == 404              # GET
+    for _ in range(60):
+        report(world, "https://a.example/x.js", "192.0.2.1")
+    assert report(world, "https://a.example/x.js", "192.0.2.1") == 429
+
+
+def test_monitoring_room_shows_traps_and_scripts(world):
+    from aegis.edge.soc import soc_data
+    call(world.edge, "/.env", ip="203.0.113.31")
+    world.edge.scripts._data["shop.test"] = {"since": time.time() - 9 * 86400, "hosts": {}}
+    report(world, "https://skim.example/a.js", "198.51.100.1")
+    client = world.edge.clients.ensure("ИП Тест")
+    data = soc_data(world.edge, client, [world.edge.site("shop.test")])
+    assert data["traps"] == 1 and data["events"][0]["type_ru"] == "Попался в ловушку"
+    assert data["scripts"][0]["host"] == "skim.example" and any("skim.example" in i["text"] for i in data["issues"])

@@ -260,6 +260,8 @@ class Gateway:
         self.on_incident: list[Callable[[AppSpec, Incident], None]] = []  # e.g. Telegram alerts, stats
         self.tls_names: Callable[[str], bool] | None = None  # answers Caddy's on-demand TLS question
         self.panel = None  # edge: a WSGI-like callable for /_aegis/ pages; returns None to pass the request on
+        self.decoys = None      # edge: (spec, shield, client, environ, start_response) -> answer or None (traps.py)
+        self.on_headers = None  # edge: (spec, environ, status, headers) -> headers for visitors (scripts.py)
         for spec in apps:
             self._mount(spec)
         threading.Thread(target=self._watch_healers, daemon=True).start()
@@ -379,6 +381,12 @@ class Gateway:
             start_response("403 Forbidden", [("Content-Type", "text/plain; charset=utf-8"), ("Content-Length", "0"),
                                              ("Cache-Control", "no-store")])
             return [b""]
+        if self.decoys is not None:
+            answer = self.decoys(spec, shield, client, environ, start_response)
+            if answer is not None:
+                return answer
+        if self.on_headers is not None:
+            start_response = self._headers_hook(spec, environ, start_response)
         with self._lock:
             self.requests[spec.name] += 1
             busy = self._inflight.get(client, 0)
@@ -405,6 +413,17 @@ class Gateway:
         except BaseException:
             self._release(client)
             raise
+
+    def _headers_hook(self, spec, environ, start_response):
+        hook = self.on_headers
+
+        def wrapped(status, headers, exc_info=None):
+            try:
+                headers = hook(spec, environ, status, headers)
+            except Exception:
+                pass
+            return start_response(status, headers, exc_info) if exc_info else start_response(status, headers)
+        return wrapped
 
     def _release(self, client: str) -> None:
         with self._lock:

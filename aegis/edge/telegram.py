@@ -40,6 +40,7 @@ HELP = """<b>{brand}</b>
 /unban <i>IP</i> [сайт] — снять блокировку с адреса
 /siege <i>сайт</i> [off] — режим осады: посетители проходят быструю проверку браузера, боты нет
 /cabinet [сайт] — ссылка на кабинет: все сайты, события, отчёты и оплата
+/scripts [сайт] — внешние скрипты на страницах; /trust <i>сайт</i> <i>домен</i> — отметить скрипт своим
 /code [сайт] — что нашёл агент на сервере сайта: дыры в коде, исправления, подозрительные файлы
 /fix <i>сайт</i> <i>id</i> · /unfix <i>сайт</i> <i>id</i> — применить исправление кода или вернуть оригинал
 /id — номер этого чата"""
@@ -142,7 +143,17 @@ class Bot:
         what = REASONS_RU.get(inc.attack_type, "подозрительный запрос")
         if inc.attack_type == "virtual_patch" and inc.signals[1:]:
             what = inc.signals[1]
-        if inc.attack_type == "brute_force":
+        if inc.attack_type in ("trap", "canary"):
+            trap = inc.attack_type == "trap"
+            head = f"<b>{esc(domain)}</b>: " + ("сканер попал в ловушку" if trap else "кто-то попробовал пароль из ловушки")
+            sure = ("Обычный посетитель туда не попадает." if trap else
+                    "Этот пароль есть только в файле-приманке: его украли и пробуют.")
+            body = (f"Адрес {esc(inc.client)}: {esc(inc.signals[0] if inc.signals else '')}. {sure} "
+                    "Адрес закрыт на 6 часов на всех сайтах под защитой."
+                    if inc.blocked else f"Адрес {esc(inc.client)}: {esc(inc.signals[0] if inc.signals else '')}. "
+                    "Сайт в обучении, поэтому адрес только записан.")
+            head = "🪤 " + head
+        elif inc.attack_type == "brute_force":
             head = f"<b>{esc(domain)}</b>: подбор пароля остановлен"
             body = (f"С адреса {esc(inc.client)} — больше попыток входа, чем разрешено. Вход для этого адреса "
                     f"закрыт на время, остальной сайт работает.")
@@ -229,6 +240,16 @@ class Bot:
                 lines.append(f"<b>{esc(name)}</b>\n{esc(self.edge.panel.cabinet_url(client))}")
             return ("Кабинет — все сайты, события, отчёты и оплата. Ссылка — это ключ: не пересылайте её "
                     "посторонним.\n\n" + "\n\n".join(lines))
+        if cmd in ("/scripts", "/trust"):
+            site = self._pick(chat, args[0] if args else None)
+            if site is None:
+                return f"Укажите сайт: {cmd} shop.kz" + (" домен-скрипта" if cmd == "/trust" else "")
+            if cmd == "/scripts":
+                return self.edge.scripts.summary(site.domain)
+            if len(args) < 2:
+                return f"Укажите домен скрипта: /trust {esc(site.domain)} cdn.example.com (список: /scripts {esc(site.domain)})"
+            return (f"Готово: {esc(args[1])} отмечен как ваш скрипт на {esc(site.domain)}." if
+                    self.edge.scripts.trust(site.domain, args[1]) else f"Такого скрипта на {esc(site.domain)} не видели.")
         if cmd in ("/code", "/fix", "/unfix"):
             site = self._pick(chat, args[0] if args else None)
             if site is None:

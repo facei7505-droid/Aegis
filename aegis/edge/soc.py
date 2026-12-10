@@ -27,7 +27,7 @@ SHORT_RU = {
     "ssrf": "Запросы во внутреннюю сеть", "recon": "Сканеры уязвимостей", "header_injection": "Подмена заголовков",
     "xxe": "Атаки через XML", "format_string": "Строки формата", "anomaly": "Необычные запросы",
     "brute_force": "Подбор паролей", "rate_limit": "Слишком частые запросы", "virtual_patch": "Известные уязвимости",
-    "injection_point": "Поиск уязвимых мест", "exploit_confirmed": "Подтверждённый эксплойт", "data_leak": "Утечка данных",
+    "injection_point": "Поиск уязвимых мест", "trap": "Попался в ловушку", "canary": "Пароль из ловушки", "exploit_confirmed": "Подтверждённый эксплойт", "data_leak": "Утечка данных",
 }
 EVENT_FIELDS = ("timestamp", "method", "path", "location", "param", "payload", "attack_type", "score", "blocked",
                 "client", "signals")
@@ -42,7 +42,7 @@ def soc_data(edge: "Edge", client: "Client", sites: list["Site"], now: float | N
     events, attackers = [], defaultdict(lambda: {"count": 0, "blocked": 0, "types": Counter(), "sites": set(), "last": 0})
     month_series: dict[str, list[int]] = {}
     month = {"requests": 0, "attacks": 0, "blocked": 0, "by_type": Counter(), "paths": Counter()}
-    site_rows, issues, code = [], [], []
+    site_rows, issues, code, scripts = [], [], [], []
 
     for site in sites:
         log = Path(edge.home) / "logs" / f"{site.domain}.incidents.jsonl"
@@ -109,6 +109,14 @@ def soc_data(edge: "Edge", client: "Client", sites: list["Site"], now: float | N
                            "text": f"Обучение до {site.learn_until}: атаки записываются, но пока не блокируются"})
         code.append({"site": site.domain, "proposals": report.get("proposals") or [], "advice": report.get("advice") or [],
                      "suspicious": report.get("suspicious") or [], "applied": report.get("applied") or []})
+        inventory = edge.scripts.inventory(site.domain)
+        for host, item in sorted(inventory["hosts"].items(), key=lambda kv: -kv[1]["count"]):
+            scripts.append({"site": site.domain, "host": host, "state": item["state"], "first": item["first"],
+                            "last": item["last"], "count": item["count"], "pages": item["pages"][:3]})
+            if item["state"] in ("new", "alerted"):
+                issues.append({"level": "high" if item["state"] == "alerted" else "medium", "site": site.domain,
+                               "text": f"Новый внешний скрипт {host} на страницах {', '.join(item['pages'][:2])}",
+                               "command": f"/trust {site.domain} {host}"})
 
     events.sort(key=lambda r: -float(r.get("timestamp") or 0))
     day_events = [r for r in events if float(r.get("timestamp") or 0) >= day_ago]
@@ -129,6 +137,8 @@ def soc_data(edge: "Edge", client: "Client", sites: list["Site"], now: float | N
         "sites": site_rows,
         "issues": sorted(issues, key=lambda i: order[i["level"]])[:30],
         "code": code,
+        "scripts": scripts[:60],
+        "traps": sum(1 for r in events if r.get("attack_type") in ("trap", "canary") and float(r.get("timestamp") or 0) >= now - 30 * 86400),
         "events": events[:200],
     }
 
@@ -288,6 +298,7 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
     <div class="card"><div class="head"><h2>Сайты</h2></div><div id="sites"></div></div>
     <div class="card code"><div class="head"><h2>Код и файлы на сервере</h2><p>агент Aegis</p></div><div id="code"></div></div>
   </section>
+  <section class="card"><div class="head"><h2>Скрипты на страницах</h2><p>что загружают браузеры посетителей: новый чужой скрипт на оплате — признак скиммера</p></div><div id="scripts"></div></section>
 </main>
 <dialog id="dlg"><div class="dlg" id="dlg-body"></div></dialog>
 <script>
@@ -310,6 +321,7 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
       ["Остановлено за 30 дней", fmt(k.blocked_30d), "", `${fmt(k.requests_30d)} запросов всего`],
       ["Сайты на связи", `${k.sites_up} из ${k.sites}`, k.sites_up < k.sites ? "red" : "", ""],
       ["Требует внимания", fmt(k.issues), k.issues ? "red" : "", k.issues ? "список вверху" : "всё спокойно"]];
+    if (data && data.traps) tiles[1][3] = `в ловушки попались: ${fmt(data.traps)} за 30 дней`;
     $("#kpis").replaceChildren(...tiles.map(([label, value, cls, note]) => {
       const d = el("div", "kpi"); d.append(el("span", "", label), el("b", cls, value)); if (note) d.append(el("em", "", note)); return d; }));
   }
@@ -398,7 +410,7 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
   function sites(list) {
     $("#sites").replaceChildren(...list.map((s) => { const d = el("div", "site");
       d.append(el("span", "state" + (s.up ? "" : " down")), el("b", "", s.domain), el("span", "muted", s.up ? "на связи" : "не отвечает"));
-      const mode = s.mode === "learning" ? `${MODE.learning} до ${s.learn_until}` : MODE[s.mode] || s.mode;
+      const mode = s.mode === "learning" ? `${MODE.learning} до ${new Date(s.learn_until + "T00:00").toLocaleDateString("ru-RU")}` : MODE[s.mode] || s.mode;
       d.append(el("p", "", `${mode}${s.siege ? ", режим осады" : ""}. Сегодня ${fmt(s.today.requests)} запросов, остановлено ${fmt(s.today.blocked)}.`
         + (s.agent.installed ? ` Агент: ${s.agent.seen ? "на связи " + when(s.agent.seen) : "ещё не выходил на связь"}.` : ""))); return d; }));
   }
@@ -416,10 +428,21 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
       if (cmd) li.lastChild.append(el("code", "", cmd)); ul.append(li); }); $("#code").replaceChildren(ul);
   }
 
+  function scriptsTable(list) {
+    if (!list || !list.length) return $("#scripts").replaceChildren(el("p", "muted", "Браузеры посетителей ещё не сообщали о внешних скриптах."));
+    const STATE = {alerted: ["tag stop", "новый"], new: ["tag stop", "новый, проверяем"], known: ["tag rec", "обычный"], trusted: ["tag rec", "доверенный"]};
+    const t = el("table"); t.innerHTML = "<thead><tr><th>Домен скрипта</th><th>Статус</th><th class=hide-s>Сайт и страницы</th><th>Впервые</th><th class=n>Загрузок</th></tr></thead>";
+    const tb = el("tbody");
+    list.forEach((s) => { const tr = el("tr"); const st = el("td"); const [cls, txt] = STATE[s.state] || ["tag rec", s.state]; st.append(el("span", cls, txt));
+      const pages = el("td", "muted hide-s", `${s.site} ${s.pages.join(", ")}`);
+      tr.append((() => { const td = el("td"); td.append(el("code", "path", s.host)); return td; })(), st, pages, el("td", "t", when(s.first)), el("td", "n", fmt(s.count))); tb.append(tr); });
+    t.append(tb); $("#scripts").replaceChildren(t);
+  }
+
   function render() {
     $("#who").textContent = data.client;
     kpis(data.kpi); issues(data.issues); chart(); bars("#types", data.types); attackers(data.attackers);
-    bars("#paths", data.paths, true); sites(data.sites); code(data.code);
+    bars("#paths", data.paths, true); sites(data.sites); code(data.code); scriptsTable(data.scripts);
     const types = [...new Set(data.events.map((e) => e.type_ru))].sort(), sel = $("#ftype"), cur = sel.value;
     sel.replaceChildren(el("option", "", "Все типы"), ...types.map((t) => el("option", "", t))); sel.options[0].value = ""; sel.value = cur; feed();
   }

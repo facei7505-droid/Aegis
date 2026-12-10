@@ -97,6 +97,26 @@ def run_traffic(edge, rng: random.Random) -> None:
     for _ in range(40):                                         # password guessing
         call(edge, SITES[0], IPS[3], "POST", "/wp-login.php", b"log=admin&pwd=" + str(rng.randint(1, 10**6)).encode())
     call(edge, SITES[0], IPS[9], "POST", "/wp-content/uploads/2026/12/x.php", b"c=" + quote("system('id');").encode())
+    # The scanners above opened decoys (/.env, /backup.sql...); later someone tries the stolen admin password.
+    admin = edge.traps.canaries(SITES[0])["admin"]
+    call(edge, SITES[0], IPS[20], "POST", "/wp-login.php", f"log=admin&pwd={admin}".encode())
+
+
+def script_reports(edge, now: float) -> None:
+    """What visitors' browsers report: the usual analytics since launch, and one new script on checkout."""
+    from aegis.edge.scripts import ScriptWatch  # noqa: F401  (edge.scripts)
+    for host in SITES:
+        edge.scripts._data[host] = {"since": now - 26 * 86400, "hosts": {}}
+    usual = {"www.googletagmanager.com": "/", "mc.yandex.ru": "/", "widget.example-chat.kz": "/contacts/"}
+    for host, page in usual.items():
+        for n, ip in enumerate(("10.1.1.5", "10.2.2.7")):
+            edge.scripts.record(SITES[0], SITES[0], {"document": f"https://{SITES[0]}{page}",
+                                                     "blocked": f"https://{host}/x.js", "directive": "script-src-elem"},
+                                ip, now=now - (25 - n) * 86400)
+    for ip in ("10.3.3.9", "10.4.4.2", "10.5.5.1"):
+        edge.scripts.record(SITES[0], SITES[0], {"document": f"https://{SITES[0]}/checkout/",
+                                                 "blocked": "https://static-cdn-js.example/lib.min.js",
+                                                 "directive": "script-src-elem"}, ip, now=now - 3600)
 
 
 def spread_over_day(home: Path, now: float, rng: random.Random) -> None:
@@ -169,7 +189,7 @@ def main() -> int:
         Settings(brand="Aegis Щит", contact="@aegis_shield").save(home / "settings.json")
         reg = Registry(home / "sites.json")
         for host, learn in zip(SITES, (0, 5)):    # the second site is still learning: attacks are only recorded
-            reg.add(Site(host, f"127.0.0.1:{origin.server_port}", "wordpress", client="Студия «Демо»",
+            reg.add(Site(host, f"http://127.0.0.1:{origin.server_port}", "wordpress", client="Студия «Демо»",
                          rate_limit=100_000, siege_auto=0), learn_days=learn)
         edge = Edge(home)
         edge.bot = SimpleNamespace(send=lambda chat, text: None, stop=lambda: None, alert=lambda *a: None, siege_alert=lambda *a: None)
@@ -179,6 +199,7 @@ def main() -> int:
         spread_over_day(home, now, rng)
         month_stats(edge, date.today(), rng)
         agent_findings(edge, tmp)
+        script_reports(edge, now)
         client = edge.clients.ensure("Студия «Демо»")
         data = soc_data(edge, client, list(edge.sites.values()), now=now)
         edge.stop()

@@ -3,6 +3,32 @@
 Each section is the release notes for its tag. The major tag (`v1`) used by the GitHub Action points
 at the latest `v1.x.y`.
 
+## v1.10.0
+
+Two defenses SMB WAFs do not usually have: deception for scanners, and the visitors' own browsers as
+witnesses of what the pages load.
+
+- **Traps** (`aegis/edge/traps.py`, on by default, `traps = false` per site). The edge answers the files
+  scanners hunt for (`/.env*`, `/wp-config.php.bak`, `/.git/config`, `/backup.sql`, `/.aws/credentials`...)
+  and a private folder it adds to the site's `robots.txt` (`Disallow: /backup-1f3a9c/`, which search engines
+  obey) with believable fakes: a Laravel-style `.env`, a `wp-config.php`, a git remote with a token, a SQL dump
+  with an admin password. The values are canaries, unique per site, derived from a key in
+  `AEGIS_HOME/traps.key`. Opening a decoy bans the address for six hours here and, in block mode, on every
+  site (shared immunity); a canary that later appears in a login form, Basic auth, a query or a cookie, from
+  any address and on any site, is blocked and reported with the address and file it was stolen from. Learning
+  sites record and do not ban. Alerts in Telegram, events in the monitoring room.
+- **Script watch** (`aegis/edge/scripts.py`, on by default, `scripts = false` per site). HTML pages get
+  `Content-Security-Policy-Report-Only: script-src 'self' 'unsafe-inline' 'unsafe-eval' ...; report-uri
+  /_aegis/csp` unless the site sends its own report-only policy. Nothing is blocked; browsers report each
+  outside script domain, including scripts injected at runtime. The first 7 days are the baseline; after that
+  a new domain becomes an alarm once two different networks (/24, /48) have reported it, so one forged report
+  cannot raise it. Reports must name a page of the same site, 60 per minute per address, 16 KB at most.
+  `/scripts <site>` and `/trust <site> <domain>` in Telegram; a table and alerts in the monitoring room.
+- The gateway has two hooks for the edge: `decoys` (before the shield) and `on_headers` (response headers).
+- Monitoring room: trap catches and stolen-password attempts in the log and the key figures, the script
+  inventory, and new scripts in the attention list. The demo shows them from a real run.
+- Landing: three new cards (traps, script watch, the agent).
+
 ## v1.9.0
 
 A third language: JavaScript on Node.js (Express, Koa, Fastify, Hono, Next.js API routes).

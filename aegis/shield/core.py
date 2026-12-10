@@ -363,6 +363,20 @@ class ShieldCore:
                 self.shared.ban(client, until, self.name)
         return incident
 
+    def trap(self, client: str, method: str, path: str, kind: str, evidence: str, ban_seconds: float = 6 * 3600):
+        """A decoy was touched (edge/traps.py): certain, so ban at once, here and, in block mode, everywhere."""
+        det = Detection(kind, 1.0, [evidence], path if kind == "trap" else evidence, "path" if kind == "trap" else "request",
+                        "", {kind: 1.0})
+        now = time.time()
+        blocked = self.config.mode == "block"
+        incident = self._incident(det, client, method, path, now, 0.0, strike=False, blocked=blocked).incident
+        if blocked:
+            with self._lock:
+                self._banned[client] = now + ban_seconds
+            if self.shared is not None:
+                self.shared.ban(client, now + ban_seconds, self.name)
+        return incident
+
     def unlock(self, client: str) -> bool:
         """Lift every block on an address (ban, login lockout, rate window). True if one was active."""
         with self._lock:
@@ -505,6 +519,7 @@ def is_multipart(content_type: str) -> bool:
 
 
 REASONS_RU = {
+    "trap": "сканер попал в ловушку: открыл файл-приманку", "canary": "попытка войти с паролем из ловушки",
     "sqli": "попытка SQL-инъекции", "xss": "попытка внедрить скрипт (XSS)", "path_traversal": "попытка прочитать файлы сервера",
     "command_injection": "попытка выполнить команду на сервере", "ssti": "попытка внедрения в шаблон",
     "code_injection": "попытка выполнить код", "ssrf": "попытка обратиться к внутренним адресам",
