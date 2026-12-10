@@ -50,6 +50,7 @@ class Settings:
     payment_note: str = ""                                 # how to pay, printed on invoices ("Kaspi: ...")
     landing_host: str = ""                                 # your website, served by the edge: shield.kz
     landing_dir: str = ""                                  # its files (default: /app/site in the image, docs/shield)
+    breach_check: bool = True                              # warn when someone signs in with a leaked password
     site_origins: list[str] = field(default_factory=lambda: ["https://facei7505-droid.github.io"])
     # ^ other addresses of the website that may call /api/check and /api/lead from the browser
 
@@ -83,6 +84,7 @@ class Edge:
         self.gateway.tls_names = self.knows
         from .agents import Agents
         from .panel import Panel
+        from .passwords import PasswordWatch
         from .scripts import ScriptWatch
         from .traps import Traps
         from .webapi import Website
@@ -91,8 +93,16 @@ class Edge:
         self.agents = Agents(self)
         self.scripts = ScriptWatch(self)
         self.traps = Traps(self)
-        self.gateway.decoys = self.traps
-        self.gateway.on_headers = self.scripts.headers
+        self.passwords = PasswordWatch(self)
+
+        def front_door(spec, shield, client, environ, start_response):
+            answer = self.traps(spec, shield, client, environ, start_response)
+            if answer is None:
+                self.passwords.capture(spec, environ)
+            return answer
+        self.gateway.decoys = front_door
+        self.gateway.on_headers = lambda spec, environ, status, headers: self.passwords.after(
+            spec, environ, status, self.scripts.headers(spec, environ, status, headers))
         self.gateway.panel = lambda environ, start_response: (self.website(environ, start_response)
                                                               or self.agents(environ, start_response)
                                                               or self.scripts(environ, start_response)

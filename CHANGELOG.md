@@ -3,6 +3,18 @@
 Each section is the release notes for its tag. The major tag (`v1`) used by the GitHub Action points
 at the latest `v1.x.y`.
 
+## v1.11.0
+
+- **Leaked passwords at sign-in** (`aegis/edge/passwords.py`, on by default, `breach_check = false` in
+  settings). WordPress (`log`/`pwd`), Bitrix (`USER_LOGIN`/`USER_PASSWORD`), OpenCart and other sign-in forms
+  are recognised on their way to the site; only a successful sign-in (WordPress's logged-in cookie, or a
+  redirect away from the login page that sets a cookie) is checked. The password's SHA-1 is computed in memory
+  and the first 5 of 40 hex characters go to `api.pwnedpasswords.com/range/` with padding; the match is made
+  locally. A leaked password: a Telegram warning to the owner and the site's chat, once a week per account,
+  with how many times it was seen, and an item in the monitoring room until a sign-in with a clean password.
+  Answers are cached for a day; the site receives the form unchanged.
+- Landing FAQ: "Do you see my admin passwords?", also in the structured data.
+
 ## v1.10.0
 
 Two defenses SMB WAFs do not usually have: deception for scanners, and the visitors' own browsers as

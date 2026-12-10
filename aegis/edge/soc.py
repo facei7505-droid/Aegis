@@ -109,6 +109,11 @@ def soc_data(edge: "Edge", client: "Client", sites: list["Site"], now: float | N
                            "text": f"Обучение до {site.learn_until}: атаки записываются, но пока не блокируются"})
         code.append({"site": site.domain, "proposals": report.get("proposals") or [], "advice": report.get("advice") or [],
                      "suspicious": report.get("suspicious") or [], "applied": report.get("applied") or []})
+        for user, item in edge.passwords.of(site.domain).items():
+            times = f"{item['count']:,}".replace(",", " ")
+            issues.append({"level": "high", "site": site.domain,
+                           "text": f"{'«' + user + '»' if user else 'Кто-то'} входит в админку с паролем из утечек "
+                                   f"(встречался {times} раз): смените его"})
         inventory = edge.scripts.inventory(site.domain)
         for host, item in sorted(inventory["hosts"].items(), key=lambda kv: -kv[1]["count"]):
             scripts.append({"site": site.domain, "host": host, "state": item["state"], "first": item["first"],

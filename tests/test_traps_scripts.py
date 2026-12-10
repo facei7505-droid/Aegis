@@ -184,3 +184,45 @@ def test_monitoring_room_shows_traps_and_scripts(world):
     data = soc_data(world.edge, client, [world.edge.site("shop.test")])
     assert data["traps"] == 1 and data["events"][0]["type_ru"] == "Попался в ловушку"
     assert data["scripts"][0]["host"] == "skim.example" and any("skim.example" in i["text"] for i in data["issues"])
+
+
+# ------------------------------------------------------ leaked passwords --
+def test_successful_sign_in_with_a_leaked_password_is_reported_once(world, monkeypatch):
+    import hashlib
+    asked = []
+    leaked = hashlib.sha1(b"qwerty123").hexdigest().upper()
+
+    def fetch(prefix):
+        asked.append(prefix)
+        return f"{leaked[5:]}:52341\r\n0000000000000000000000000000000000A:0" if prefix == leaked[:5] else "FFFFF:1"
+    watch = world.edge.passwords
+    watch.fetch = fetch
+
+    def sign_in(password, cookie="wordpress_logged_in_abc=1", ip="10.0.0.5"):
+        environ = {"REQUEST_METHOD": "POST", "PATH_INFO": "/wp-login.php", "CONTENT_TYPE": "application/x-www-form-urlencoded"}
+        body = f"log=admin&pwd={password}".encode()
+        environ.update(CONTENT_LENGTH=str(len(body)), **{"wsgi.input": io.BytesIO(body)})
+        spec = SimpleNamespace(name="shop.test")
+        watch.capture(spec, environ)
+        assert environ["wsgi.input"].read() == body                   # the site still gets the form
+        assert "qwerty" not in repr(environ.get("aegis.login"))       # only the SHA-1 is kept
+        watch.after(spec, environ, "302 Found", [("Set-Cookie", cookie), ("Location", "/wp-admin/")])
+
+    sign_in("qwerty123")
+    deadline = time.time() + 3
+    while not world.sent and time.time() < deadline:
+        time.sleep(0.02)
+    assert asked == [leaked[:5]] and len(asked[0]) == 5
+    assert "«admin»" in world.sent[0][1] and "52 341" in world.sent[0][1] and "qwerty" not in world.sent[0][1]
+    sign_in("qwerty123")
+    time.sleep(0.2)
+    assert len(world.sent) == 2 and asked == [leaked[:5]]             # owner + client once; cached, not asked again
+    sign_in("qwerty123", cookie="")                                    # a failed sign-in is not checked
+    from aegis.edge.soc import soc_data
+    data = soc_data(world.edge, world.edge.clients.ensure("ИП Тест"), [world.edge.site("shop.test")])
+    assert any("паролем из утечек" in i["text"] for i in data["issues"])
+    sign_in("N3w-uniq#Passw0rd")                                       # changed: the warning goes away
+    deadline = time.time() + 3
+    while watch.of("shop.test") and time.time() < deadline:
+        time.sleep(0.02)
+    assert watch.of("shop.test") == {}
