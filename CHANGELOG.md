@@ -3,6 +3,15 @@
 Each section is the release notes for its tag. The major tag (`v1`) used by the GitHub Action points
 at the latest `v1.x.y`.
 
+## v1.13.0
+
+- **"Protected" seal** (`aegis/edge/badge.py`). Every protected domain answers `/_aegis/badge.svg` (a small
+  dark badge: shield, brand, "protection on") and `/_aegis/verify` (the site, the protection state, attacks
+  stopped in 30 days, whether the site answers; no addresses, paths or payloads). Both come from the edge
+  on the site's own domain, so a copied badge leads nowhere on a site Aegis does not protect. The page links
+  to the company site (`landing_host`, or the GitHub Pages copy). `/badge <site>` sends the HTML snippet.
+- Landing: the seal in the cabinet list.
+
 ## v1.12.0
 
 - **Second lock on the admin area** (`aegis/edge/gate.py`, off until `/gate <site> on` in Telegram). Admin

@@ -276,3 +276,15 @@ def test_gate_denies_limits_and_cannot_lock_out(world):
     world.edge.site("blog.test").chats = []
     world.edge.settings.owner_chats = []
     assert "Сначала подключите Telegram" in world.edge.gate.switch("blog.test", True)
+
+
+def test_protected_seal_only_on_protected_domains(world):
+    from aegis.edge.telegram import Bot
+    status, headers, svg = call(world.edge, "/_aegis/badge.svg")
+    assert status == 200 and headers["Content-Type"] == "image/svg+xml" and b"<svg" in svg and b"<script" not in svg
+    status, _, page = call(world.edge, "/_aegis/verify")
+    assert status == 200 and "shop.test под защитой".encode() in page and "Остановлено атак".encode() in page
+    assert b"198.51" not in page                                        # no addresses or payloads
+    assert call(world.edge, "/_aegis/verify", host="not-protected.test")[0] == 404
+    snippet = Bot(world.edge, api="http://127.0.0.1:9").handle(2, "/badge")
+    assert "/_aegis/badge.svg" in snippet and "shop.test" in snippet

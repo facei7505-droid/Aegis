@@ -40,6 +40,7 @@ HELP = """<b>{brand}</b>
 /unban <i>IP</i> [сайт] — снять блокировку с адреса
 /siege <i>сайт</i> [off] — режим осады: посетители проходят быструю проверку браузера, боты нет
 /cabinet [сайт] — ссылка на кабинет: все сайты, события, отчёты и оплата
+/badge [сайт] — знак «Сайт под защитой» для подвала сайта
 /gate <i>сайт</i> on|off — второй замок на админку: вход с нового устройства подтверждается здесь (/allow, /deny)
 /scripts [сайт] — внешние скрипты на страницах; /trust <i>сайт</i> <i>домен</i> — отметить скрипт своим
 /code [сайт] — что нашёл агент на сервере сайта: дыры в коде, исправления, подозрительные файлы
@@ -241,6 +242,13 @@ class Bot:
                 lines.append(f"<b>{esc(name)}</b>\n{esc(self.edge.panel.cabinet_url(client))}")
             return ("Кабинет — все сайты, события, отчёты и оплата. Ссылка — это ключ: не пересылайте её "
                     "посторонним.\n\n" + "\n\n".join(lines))
+        if cmd == "/badge":
+            from .badge import SNIPPET
+            site = self._pick(chat, args[0] if args else None)
+            if site is None:
+                return "Укажите сайт: /badge shop.kz"
+            return (f"Вставьте в подвал {esc(site.domain)} (например, в виджет «HTML»):\n<code>{esc(SNIPPET)}</code>\n"
+                    f"Посмотреть: https://{esc(site.domain)}/_aegis/verify — знак работает только на защищённом домене.")
         if cmd in ("/allow", "/deny"):
             if not args:
                 return f"Укажите код из сообщения: {cmd} K7P2QM"
